@@ -17,8 +17,7 @@ changes=$({
 hash=$(printf '%s' "$changes" | md5sum | cut -d' ' -f1)
 [ "$hash" = "$(cat "$ok_file" 2>/dev/null)" ] && { rm -f "$attempts_file"; exit 0; }
 
-output=$(./gradlew compileKotlin compileTestKotlin -q --console=plain 2>&1)
-if [ $? -eq 0 ]; then
+if output=$(./gradlew compileKotlin compileTestKotlin -q --console=plain 2>&1); then
   echo "$hash" > "$ok_file"
   rm -f "$attempts_file"
   exit 0
@@ -33,9 +32,13 @@ if [ "$count" -ge "$MAX_ATTEMPTS" ]; then
 fi
 echo "$count" > "$attempts_file"
 
+# Kotlin 컴파일러 오류 형식: "e: file:///path/Foo.kt:12:5 메시지"
+errors=$(printf '%s\n' "$output" | grep -E '^e: |\.kts?:[0-9]+' | sed 's/^[[:space:]]*//' | awk '!seen[$0]++' | head -40)
+# Gradle 설정·의존성 오류처럼 Kotlin 형식이 아닌 실패는 원문 끝부분을 돌려준다
+[ -z "$errors" ] && errors=$(printf '%s\n' "$output" | tail -40)
+
 {
   echo "컴파일 실패 (시도 ${count}/${MAX_ATTEMPTS}). 아래 오류를 고친 뒤 작업을 마치세요."
-  # Kotlin 컴파일러 오류 형식: "e: file:///path/Foo.kt:12:5 메시지"
-  printf '%s\n' "$output" | grep -E '^e: |\.kts?:[0-9]+' | sed 's/^[[:space:]]*//' | awk '!seen[$0]++' | head -40
+  printf '%s\n' "$errors"
 } >&2
 exit 2
