@@ -43,6 +43,7 @@ argument-hint: "[이슈 번호]"
    - 파일 단위로 `git add <경로>`. **`git add -A`, `git add .` 금지.**
    - 파일 일부만 커밋하려면 해당 hunk만 담은 패치를 만들어 `git apply --cached <패치>` (비대화형 환경이라 `git add -p` 불가).
    - 커밋 전에 `git diff --staged`를 읽어 계획과 같은지 확인한다.
+   - `.kt`/`.kts`가 포함된 커밋은 커밋 전에 `./gradlew compileKotlin compileTestKotlin -q`를 돌린다. 실패하면 커밋하지 않고 오류를 보여준다(Stop 훅은 작업 트리 diff만 보므로 같은 턴에 커밋하면 검사하지 않는다).
 5. 끝나면 `git log --oneline <시작 전 HEAD>..HEAD`로 결과를 보여준다.
 
 ## 금지
