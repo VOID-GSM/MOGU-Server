@@ -3,16 +3,8 @@ name: CI
 on:
   push:
     branches: ["main", "develop"]
-    paths-ignore:
-      - "terraform/**"
-      - "docs/**"
-      - "**.md"
   pull_request:
     branches: ["main", "develop"]
-    paths-ignore:
-      - "terraform/**"
-      - "docs/**"
-      - "**.md"
   workflow_dispatch:
 
 concurrency:
