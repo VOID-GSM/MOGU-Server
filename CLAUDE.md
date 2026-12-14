@@ -87,11 +87,4 @@ org.example.mogu
 
 자동 장치:
 - Stop 훅: Kotlin 변경이 있으면 `compileKotlin compileTestKotlin`을 돌려 실패를 되돌려준다(`.claude/hooks/compile-check.sh`, 최대 3회). Windows에서는 Git Bash가 필요하다.
-- permissions: 시크릿 파일 읽기, force push, `git add -A`/`git add .`는 차단. `git push`, `gh pr create`/`edit`는 매번 확인.
-
-### 변경 이력
-
-| 날짜 | 변경 | 대상 | 이유 |
-|------|------|------|------|
-| 2026-12-14 | 최초 구성: CLAUDE.md, 컴파일 Stop 훅, 시크릿 파일 읽기 차단 | 전체 | 팀 컨벤션을 매 세션 적용하고 컴파일 깨진 결과를 막기 위해 |
-| 2026-12-14 | GIF_SERVER 하네스를 참고해 `/commit`, `/open-pr`, PR 템플릿, git 차단·확인 규칙, CI(MySQL 포함 테스트) 추가 | `skills/`, `settings.json`, `.github/` | 3명이 PR로 협업하므로 커밋·PR 형식을 맞추고, Claude를 안 쓰는 작업도 CI로 검증하기 위해 |
+- permissions(실수 방지용이지 보안 경계가 아니다): 시크릿 파일 읽기(내장 Read 도구 기준, Bash `cat`은 못 막음), force push, `git add -A`/`git add .`는 거부. `git push`, `gh pr create`/`edit`는 매번 확인.
