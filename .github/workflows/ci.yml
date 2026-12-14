@@ -36,7 +36,6 @@ jobs:
     env:
       SPRING_DATASOURCE_USERNAME: root
       SPRING_DATASOURCE_PASSWORD: ci-root
-      DISCORD_WEBHOOK: ${{ secrets.DISCORD_SERVER_WEBHOOK }}
 
     steps:
       - name: Checkout
