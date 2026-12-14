@@ -53,9 +53,6 @@ jobs:
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/develop' }}
 
-      - name: Gradle 실행 권한 부여
-        run: chmod +x gradlew
-
       - name: Build
         run: ./gradlew build
 
@@ -65,6 +62,8 @@ jobs:
         with:
           name: test-report
           path: build/reports/tests/test
+          if-no-files-found: ignore
+          retention-days: 7
 
   notify:
     needs: build
