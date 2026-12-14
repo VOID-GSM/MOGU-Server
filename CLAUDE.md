@@ -1,0 +1,90 @@
+# MOGU-Server
+
+모구(MOGU) — 광주소프트웨어마이스터고 공동구매(공구) 플랫폼의 백엔드(VOID, `VOID-GSM`).  
+모든 응답, 커밋 메시지, PR, 리뷰 코멘트, 사용자에게 보이는 예외 메시지는 한국어로 쓴다. 코드 식별자와 로그는 영어.
+
+## 스택
+
+| 항목 | 값 |
+|------|-----|
+| 언어 / 프레임워크 | Kotlin 2.4 / Spring Boot 4.2 (JDK 21), Gradle Kotlin DSL |
+| 영속성 | Spring Data JPA, MySQL. `ddl-auto=update` |
+| 보안 | Spring Security, OAuth2 Client. 현재 `/health`만 permitAll, 나머지 authenticated |
+| 그 외 | bean validation, Jackson 3(`jackson-module-kotlin`) |
+| 테스트 | JUnit 5(`kotlin-test-junit5`) |
+
+**Spring Boot 4 / Jackson 3 이다.** 3.x 시절 예제를 그대로 쓰지 않는다.
+- Jackson 3 패키지는 `tools.jackson.*`. `com.fasterxml.jackson.databind` import 금지(어노테이션 `com.fasterxml.jackson.annotation`은 그대로).
+- 스타터 이름이 3.x와 다르다(예: `spring-boot-starter-webmvc`). 의존성 추가 전 `build.gradle.kts`의 기존 이름 규칙을 확인한다.
+
+## 명령어
+
+- 컴파일: `./gradlew compileKotlin compileTestKotlin -q`
+- 단일 테스트: `./gradlew test --tests "org.example.mogu.<패키지>.<클래스명>"`
+- 빌드: `./gradlew build -x test`
+
+## 설정과 시크릿
+
+- 공통 설정은 `src/main/resources/application.properties`. 로컬 DB 계정·OAuth 시크릿은 루트의 `application-local.properties`(gitignore됨, `spring.config.import`로 선택 로드).
+- 시크릿을 `application.properties`나 코드에 쓰지 않는다. 새 시크릿이 필요하면 키 이름만 알려주고 `application-local.properties`에 넣으라고 안내한다.
+
+## 검증을 정직하게
+
+- `MoguApplicationTests`(`@SpringBootTest`)는 로컬 MySQL이 없으면 실패한다. 이건 **"검증 못 함"** 이다. 통과도 코드 결함도 아니다.
+- 컴파일 성공을 "테스트 통과"로 보고하지 않는다. 관련 테스트를 돌리지 않았으면 돌리지 않았다고 말한다.
+
+## 패키지 구조
+
+```
+org.example.mogu
+├── domain/<도메인>/{controller, service, repository, entity, dto/request, dto/response, exception}
+└── global/{config, exception, security}
+```
+
+새 기능은 해당 도메인 패키지 안에 둔다. 여러 도메인이 공유하는 것만 `global`에.
+
+## 계층 역할
+
+- **controller**: 요청/응답만. 비즈니스 로직 금지.
+- **service**: 비즈니스 로직. HTTP 객체(`HttpServletRequest`, `ResponseEntity`) 사용 금지.
+- **repository**: DB 접근만.
+
+## 코드 컨벤션
+
+- 엔티티를 API 응답으로 직접 반환하지 않는다. DTO(`data class`)로 변환.
+- 테이블명은 `@Table(name = "snake_case")`로 명시.
+- 쓰기 서비스 메서드에는 `@Transactional`.
+- 불필요한 주석은 작성하지 않는다.
+
+## 이 코드베이스의 함정
+
+<!-- 실제로 버그·리뷰 지적이 나왔을 때만 한 줄씩 추가한다. 예: "쓰기 메서드 @Transactional 누락 → 변경이 저장 안 됨 (#12)" -->
+
+## Git
+
+- 브랜치: `<태그>/#<이슈번호>-<설명>` (예: `feat/#3-group-buy-create`). PR 대상은 `develop`. `main`은 배포할 때만.
+  - 태그: feat, fix, style, refactor, docs, test, chore, rename, remove
+- 커밋: `<type>: <한국어 설명> (#<이슈번호>)`
+  - type: feat, fix, chore, refactor, docs, test
+  - 커밋 하나 = 관심사 하나. `git add -A` 금지. 상세 규칙은 `commit` 스킬.
+- PR: `.github/PULL_REQUEST_TEMPLATE.md` 섹션을 모두 채운다. 브랜치당 PR 하나.
+- CI(`.github/workflows/ci.yml`)가 PR마다 MySQL을 띄워 빌드·테스트를 돌린다. CI가 실패한 PR은 merge하지 않는다.
+
+### 확인 게이트
+
+| 작업 | 조건 |
+|------|------|
+| 커밋 | 요청받았을 때만 ("이거 고쳐줘"는 커밋 요청이 아니다) |
+| `git push`, PR 생성, 리뷰 게시 | 사용자 확인 후 |
+| force push, push된 커밋 amend, `develop`/`main` 직접 커밋 | 절대 안 함 |
+
+## 하네스
+
+| 명령 | 하는 일 |
+|------|--------|
+| `/commit [이슈]` | 커밋 계획을 보여주고 확인받은 뒤 관심사별로 커밋 |
+| `/open-pr [이슈] [--draft]` | 검증 → 커밋·PR 계획 확인 → 커밋·push·PR 생성(또는 갱신) |
+
+자동 장치:
+- Stop 훅: Kotlin 변경이 있으면 `compileKotlin compileTestKotlin`을 돌려 실패를 되돌려준다(`.claude/hooks/compile-check.sh`, 최대 3회). Windows에서는 Git Bash가 필요하다.
+- permissions(실수 방지용이지 보안 경계가 아니다): 시크릿 파일 읽기(내장 Read 도구 기준, Bash `cat`은 못 막음), force push, `git add -A`/`git add .`는 거부. `git push`, `gh pr create`/`edit`는 매번 확인.
