@@ -14,7 +14,7 @@ changes=$({
 } 2>/dev/null)
 [ -z "$changes" ] && { rm -f "$attempts_file"; exit 0; }
 
-hash=$(printf '%s' "$changes" | md5sum | cut -d' ' -f1)
+hash=$(printf '%s' "$changes" | git hash-object --stdin)
 [ "$hash" = "$(cat "$ok_file" 2>/dev/null)" ] && { rm -f "$attempts_file"; exit 0; }
 
 if output=$(./gradlew compileKotlin compileTestKotlin -q --console=plain 2>&1); then
