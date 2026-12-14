@@ -39,3 +39,9 @@ out/
 
 ### Kotlin ###
 .kotlin
+
+### Claude Code ###
+.claude/settings.local.json
+.claude/.compile-ok
+.claude/.compile-attempts
+_workspace/
