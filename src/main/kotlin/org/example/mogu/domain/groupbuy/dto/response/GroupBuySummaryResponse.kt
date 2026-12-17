@@ -10,11 +10,12 @@ data class GroupBuySummaryResponse(
     val title: String,
     val category: Category,
     val status: GroupBuyStatus,
+    val deadline: LocalDateTime,
     val createdAt: LocalDateTime,
 ) {
     companion object {
         fun from(groupBuy: GroupBuy) = GroupBuySummaryResponse(
-            groupBuy.id, groupBuy.title, groupBuy.category, groupBuy.status, groupBuy.createdAt,
+            groupBuy.id, groupBuy.title, groupBuy.category, groupBuy.status, groupBuy.deadline, groupBuy.createdAt,
         )
     }
 }
