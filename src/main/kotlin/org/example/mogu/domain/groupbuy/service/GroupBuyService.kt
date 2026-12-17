@@ -1,0 +1,98 @@
+package org.example.mogu.domain.groupbuy.service
+
+import org.example.mogu.domain.groupbuy.dto.request.ChangeSoldOutRequest
+import org.example.mogu.domain.groupbuy.dto.request.ChangeStatusRequest
+import org.example.mogu.domain.groupbuy.dto.request.CreateGroupBuyRequest
+import org.example.mogu.domain.groupbuy.dto.request.PricePreviewRequest
+import org.example.mogu.domain.groupbuy.dto.request.UpdateGroupBuyRequest
+import org.example.mogu.domain.groupbuy.dto.response.CreateGroupBuyResponse
+import org.example.mogu.domain.groupbuy.dto.response.GroupBuyDetailResponse
+import org.example.mogu.domain.groupbuy.dto.response.GroupBuyListResponse
+import org.example.mogu.domain.groupbuy.dto.response.GroupBuySummaryResponse
+import org.example.mogu.domain.groupbuy.dto.response.PricePreviewResponse
+import org.example.mogu.domain.groupbuy.entity.Category
+import org.example.mogu.domain.groupbuy.entity.GroupBuy
+import org.example.mogu.domain.groupbuy.entity.GroupBuyStatus
+import org.example.mogu.domain.groupbuy.exception.SoldOutOptionException
+import org.example.mogu.domain.groupbuy.repository.FavoriteRepository
+import org.example.mogu.domain.groupbuy.repository.GroupBuyRepository
+import org.example.mogu.domain.groupbuy.repository.getGroupBuy
+import org.example.mogu.domain.groupbuy.repository.getOwnedGroupBuy
+import org.example.mogu.domain.participation.repository.ParticipationRepository
+import org.example.mogu.domain.user.exception.UserNotFoundException
+import org.example.mogu.domain.user.repository.UserRepository
+import org.springframework.data.domain.PageRequest
+import org.springframework.data.repository.findByIdOrNull
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+
+private const val PAGE_SIZE = 20
+
+@Service
+@Transactional(readOnly = true)
+class GroupBuyService(
+    private val groupBuyRepository: GroupBuyRepository,
+    private val userRepository: UserRepository,
+    private val participationRepository: ParticipationRepository,
+    private val favoriteRepository: FavoriteRepository,
+) {
+    fun getList(category: Category?, status: GroupBuyStatus?, cursor: Long?): GroupBuyListResponse {
+        val found = groupBuyRepository.findPage(category, status, cursor, PageRequest.of(0, PAGE_SIZE + 1))
+        val page = found.take(PAGE_SIZE)
+        return GroupBuyListResponse(
+            items = page.map(GroupBuySummaryResponse::from),
+            nextCursor = if (found.size > PAGE_SIZE) page.last().id else null,
+        )
+    }
+
+    fun getDetail(userId: Long, groupBuyId: Long): GroupBuyDetailResponse =
+        GroupBuyDetailResponse.of(
+            groupBuy = groupBuyRepository.getGroupBuy(groupBuyId),
+            participantCount = participationRepository.countByGroupBuyId(groupBuyId).toInt(),
+            favorited = favoriteRepository.existsByUserIdAndGroupBuyId(userId, groupBuyId),
+        )
+
+    fun previewPrice(userId: Long, request: PricePreviewRequest): PricePreviewResponse {
+        val groupBuy = groupBuyRepository.getGroupBuy(request.groupBuyId)
+        val itemsAmount = request.items.sumOf { item ->
+            val option = groupBuy.findOption(item.optionId)
+            if (option.soldOut) throw SoldOutOptionException()
+            option.price * item.quantity
+        }
+        val count = participationRepository.countByGroupBuyId(groupBuy.id).toInt()
+        val joined = participationRepository.existsByUserIdAndGroupBuyId(userId, groupBuy.id)
+        val shippingShare = groupBuy.shippingShare(if (joined) count else count + 1)
+        return PricePreviewResponse(itemsAmount, shippingShare, itemsAmount + shippingShare)
+    }
+
+    @Transactional
+    fun create(userId: Long, request: CreateGroupBuyRequest): CreateGroupBuyResponse {
+        val owner = userRepository.findByIdOrNull(userId) ?: throw UserNotFoundException()
+        val groupBuy = GroupBuy(
+            owner = owner,
+            title = request.title,
+            category = request.category,
+            description = request.description,
+            shippingFee = request.shippingFee,
+            deadline = request.deadline,
+        )
+        request.options.forEach { groupBuy.addOption(it.name, it.price) }
+        return CreateGroupBuyResponse(groupBuyRepository.save(groupBuy).id)
+    }
+
+    @Transactional
+    fun update(userId: Long, groupBuyId: Long, request: UpdateGroupBuyRequest) {
+        groupBuyRepository.getOwnedGroupBuy(groupBuyId, userId)
+            .update(request.title, request.category, request.description, request.shippingFee, request.deadline)
+    }
+
+    @Transactional
+    fun changeStatus(userId: Long, groupBuyId: Long, request: ChangeStatusRequest) {
+        groupBuyRepository.getOwnedGroupBuy(groupBuyId, userId).changeStatus(request.status)
+    }
+
+    @Transactional
+    fun changeSoldOut(userId: Long, groupBuyId: Long, optionId: Long, request: ChangeSoldOutRequest) {
+        groupBuyRepository.getOwnedGroupBuy(groupBuyId, userId).findOption(optionId).soldOut = request.soldOut
+    }
+}
