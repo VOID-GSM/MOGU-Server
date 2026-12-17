@@ -8,7 +8,6 @@ import org.example.mogu.domain.user.dto.request.RegisterPushTokenRequest
 import org.example.mogu.domain.user.dto.request.UpdateNotificationSettingsRequest
 import org.example.mogu.domain.user.dto.response.NotificationSettingsResponse
 import org.example.mogu.domain.user.dto.response.UserResponse
-import org.example.mogu.domain.user.entity.PushToken
 import org.example.mogu.domain.user.entity.User
 import org.example.mogu.domain.user.exception.UserNotFoundException
 import org.example.mogu.domain.user.repository.PushTokenRepository
@@ -40,13 +39,8 @@ class UserService(
 
     @Transactional
     fun registerPushToken(userId: Long, request: RegisterPushTokenRequest) {
-        val user = findUser(userId)
-        val pushToken = pushTokenRepository.findByToken(request.token)
-        if (pushToken == null) {
-            pushTokenRepository.save(PushToken(request.token, user))
-        } else {
-            pushToken.user = user
-        }
+        if (!userRepository.existsById(userId)) throw UserNotFoundException()
+        pushTokenRepository.upsert(request.token, userId)
     }
 
     fun getMyParticipations(userId: Long): List<GroupBuySummaryResponse> =
