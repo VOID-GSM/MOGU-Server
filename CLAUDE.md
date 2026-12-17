@@ -60,6 +60,10 @@ org.example.mogu
 
 <!-- 실제로 버그·리뷰 지적이 나왔을 때만 한 줄씩 추가한다. 예: "쓰기 메서드 @Transactional 누락 → 변경이 저장 안 됨 (#12)" -->
 
+- 엔티티는 `build.gradle.kts`의 `allOpen`으로 열려 있어야 한다. 빠지면 `final` 클래스라 프록시가 안 만들어져 `LAZY`가 조용히 즉시 로딩된다 (#5)
+- `Authentication.userId()`는 `name`을 `users.id`로 읽는다. JWT `sub`에 `users.id`를 넣어 발급해야 하고, 외부 OAuth2 사용자 식별자가 `name`으로 들어오는 인증 경로를 열면 다른 회원으로 조회된다 (#5)
+- `LocalDateTime.now()`는 JVM 타임존을 따른다. 배포 환경은 `TZ=Asia/Seoul`(또는 `-Duser.timezone=Asia/Seoul`)로 고정한다 (#5)
+
 ## Git
 
 - 브랜치: `<태그>/#<이슈번호>-<설명>` (예: `feat/#3-group-buy-create`). PR 대상은 `develop`. `main`은 배포할 때만.
