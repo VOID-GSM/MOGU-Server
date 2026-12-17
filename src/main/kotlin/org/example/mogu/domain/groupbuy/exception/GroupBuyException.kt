@@ -1,0 +1,15 @@
+package org.example.mogu.domain.groupbuy.exception
+
+import org.example.mogu.global.exception.MoguException
+import org.springframework.http.HttpStatus
+
+class GroupBuyNotFoundException : MoguException(HttpStatus.NOT_FOUND, "공구를 찾을 수 없습니다.")
+class GroupBuyOptionNotFoundException : MoguException(HttpStatus.NOT_FOUND, "옵션을 찾을 수 없습니다.")
+class GroupBuyNoticeNotFoundException : MoguException(HttpStatus.NOT_FOUND, "공지를 찾을 수 없습니다.")
+class NotGroupBuyOwnerException : MoguException(HttpStatus.FORBIDDEN, "공구 개설자만 할 수 있습니다.")
+class NotGroupBuyParticipantException : MoguException(HttpStatus.FORBIDDEN, "공구 참여자만 볼 수 있습니다.")
+class GroupBuyNotRecruitingException : MoguException(HttpStatus.CONFLICT, "모집 중인 공구만 수정할 수 있습니다.")
+class InvalidGroupBuyStatusChangeException : MoguException(HttpStatus.CONFLICT, "현재 상태에서 바꿀 수 없는 상태입니다.")
+class SoldOutOptionException : MoguException(HttpStatus.CONFLICT, "품절된 옵션입니다.")
+class GroupBuyNotSettleableException :
+    MoguException(HttpStatus.CONFLICT, "최종 가격은 모집 마감 상태에서 한 번만 확정할 수 있습니다.")
