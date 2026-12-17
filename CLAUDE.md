@@ -63,6 +63,7 @@ org.example.mogu
 - 엔티티는 `build.gradle.kts`의 `allOpen`으로 열려 있어야 한다. 빠지면 `final` 클래스라 프록시가 안 만들어져 `LAZY`가 조용히 즉시 로딩된다 (#5)
 - `Authentication.userId()`는 `name`을 `users.id`로 읽는다. JWT `sub`에 `users.id`를 넣어 발급해야 하고, 외부 OAuth2 사용자 식별자가 `name`으로 들어오는 인증 경로를 열면 다른 회원으로 조회된다 (#5)
 - `LocalDateTime.now()`는 JVM 타임존을 따른다. 배포 환경은 `TZ=Asia/Seoul`(또는 `-Duser.timezone=Asia/Seoul`)로 고정한다 (#5)
+- 참여 생성·옵션 변경·취소는 `RECRUITING`에서만 허용한다. 정산(`settle`) 때 저장한 `finalAmount`는 다시 계산하지 않으므로 마감 후 참여가 바뀌면 금액이 틀어진다 (#4)
 
 ## Git
 
