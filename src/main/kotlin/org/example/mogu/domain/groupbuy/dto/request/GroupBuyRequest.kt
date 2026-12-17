@@ -1,7 +1,9 @@
 package org.example.mogu.domain.groupbuy.dto.request
 
 import jakarta.validation.Valid
+import jakarta.validation.constraints.AssertTrue
 import jakarta.validation.constraints.Future
+import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotEmpty
 import jakarta.validation.constraints.Positive
@@ -39,10 +41,14 @@ data class ChangeSoldOutRequest(val soldOut: Boolean)
 
 data class PricePreviewRequest(
     val groupBuyId: Long,
-    @field:NotEmpty @field:Valid val items: List<OrderItemRequest>,
-)
+    @field:NotEmpty @field:Size(max = 20) @field:Valid val items: List<OrderItemRequest>,
+) {
+    @get:AssertTrue(message = "같은 옵션을 여러 번 담을 수 없습니다.")
+    val isOptionIdsUnique: Boolean
+        get() = items.map { it.optionId }.toSet().size == items.size
+}
 
 data class OrderItemRequest(
     val optionId: Long,
-    @field:Positive val quantity: Int,
+    @field:Positive @field:Max(99) val quantity: Int,
 )
