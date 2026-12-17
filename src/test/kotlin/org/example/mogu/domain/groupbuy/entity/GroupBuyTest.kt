@@ -2,6 +2,7 @@ package org.example.mogu.domain.groupbuy.entity
 
 import org.example.mogu.domain.groupbuy.exception.GroupBuyNotRecruitingException
 import org.example.mogu.domain.groupbuy.exception.GroupBuyNotSettleableException
+import org.example.mogu.domain.groupbuy.exception.GroupBuyNotSettledException
 import org.example.mogu.domain.groupbuy.exception.InvalidGroupBuyStatusChangeException
 import org.example.mogu.domain.groupbuy.exception.NotGroupBuyOwnerException
 import org.example.mogu.domain.user.entity.User
@@ -70,4 +71,13 @@ class GroupBuyTest {
         shippingFee = shippingFee,
         deadline = LocalDateTime.now().plusDays(1),
     )
+
+    @Test
+    fun `최종 가격을 확정하지 않으면 완료할 수 없다`() {
+        val groupBuy = groupBuy().apply { changeStatus(GroupBuyStatus.CLOSED) }
+
+        assertFailsWith<GroupBuyNotSettledException> { groupBuy.changeStatus(GroupBuyStatus.COMPLETED) }
+        groupBuy.settle(3000)
+        groupBuy.changeStatus(GroupBuyStatus.COMPLETED)
+    }
 }

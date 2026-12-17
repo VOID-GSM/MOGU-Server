@@ -90,6 +90,7 @@ class GroupBuy(
 
     fun changeStatus(next: GroupBuyStatus) {
         if (!status.canChangeTo(next)) throw InvalidGroupBuyStatusChangeException()
+        if (next == GroupBuyStatus.COMPLETED && finalShippingFee == null) throw GroupBuyNotSettledException()
         status = next
     }
 

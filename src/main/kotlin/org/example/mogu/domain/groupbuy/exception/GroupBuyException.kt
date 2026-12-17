@@ -13,3 +13,4 @@ class InvalidGroupBuyStatusChangeException : MoguException(HttpStatus.CONFLICT, 
 class SoldOutOptionException : MoguException(HttpStatus.CONFLICT, "품절된 옵션입니다.")
 class GroupBuyNotSettleableException :
     MoguException(HttpStatus.CONFLICT, "최종 가격은 모집 마감 상태에서 한 번만 확정할 수 있습니다.")
+class GroupBuyNotSettledException : MoguException(HttpStatus.CONFLICT, "최종 가격을 확정한 뒤에 완료할 수 있습니다.")
