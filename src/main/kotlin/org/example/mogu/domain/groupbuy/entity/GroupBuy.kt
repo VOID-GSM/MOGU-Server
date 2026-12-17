@@ -1,5 +1,6 @@
 package org.example.mogu.domain.groupbuy.entity
 
+import jakarta.persistence.CascadeType
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
@@ -10,7 +11,14 @@ import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
+import jakarta.persistence.OneToMany
+import jakarta.persistence.OrderBy
 import jakarta.persistence.Table
+import org.example.mogu.domain.groupbuy.exception.GroupBuyNotRecruitingException
+import org.example.mogu.domain.groupbuy.exception.GroupBuyNotSettleableException
+import org.example.mogu.domain.groupbuy.exception.GroupBuyOptionNotFoundException
+import org.example.mogu.domain.groupbuy.exception.InvalidGroupBuyStatusChangeException
+import org.example.mogu.domain.groupbuy.exception.NotGroupBuyOwnerException
 import org.example.mogu.domain.user.entity.User
 import java.time.LocalDateTime
 
@@ -28,9 +36,20 @@ class GroupBuy(
     @Column(nullable = false)
     var category: Category,
 
+    @Column(nullable = false, length = 2000)
+    var description: String,
+
+    @Column(nullable = false)
+    var shippingFee: Int,
+
+    @Column(nullable = false)
+    var deadline: LocalDateTime,
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     var status: GroupBuyStatus = GroupBuyStatus.RECRUITING,
+
+    var finalShippingFee: Int? = null,
 
     @Column(nullable = false, updatable = false)
     val createdAt: LocalDateTime = LocalDateTime.now(),
@@ -38,4 +57,47 @@ class GroupBuy(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     val id: Long = 0,
-)
+) {
+    @OneToMany(mappedBy = "groupBuy", cascade = [CascadeType.ALL], orphanRemoval = true)
+    @OrderBy("id")
+    val options: MutableList<GroupBuyOption> = mutableListOf()
+
+    fun addOption(name: String, price: Int) {
+        options.add(GroupBuyOption(this, name, price))
+    }
+
+    fun findOption(optionId: Long): GroupBuyOption =
+        options.find { it.id == optionId } ?: throw GroupBuyOptionNotFoundException()
+
+    fun validateOwner(userId: Long) {
+        if (owner.id != userId) throw NotGroupBuyOwnerException()
+    }
+
+    fun update(
+        title: String?,
+        category: Category?,
+        description: String?,
+        shippingFee: Int?,
+        deadline: LocalDateTime?,
+    ) {
+        if (status != GroupBuyStatus.RECRUITING) throw GroupBuyNotRecruitingException()
+        title?.let { this.title = it }
+        category?.let { this.category = it }
+        description?.let { this.description = it }
+        shippingFee?.let { this.shippingFee = it }
+        deadline?.let { this.deadline = it }
+    }
+
+    fun changeStatus(next: GroupBuyStatus) {
+        if (!status.canChangeTo(next)) throw InvalidGroupBuyStatusChangeException()
+        status = next
+    }
+
+    fun settle(finalShippingFee: Int) {
+        if (status != GroupBuyStatus.CLOSED || this.finalShippingFee != null) throw GroupBuyNotSettleableException()
+        this.finalShippingFee = finalShippingFee
+    }
+
+    fun shippingShare(participantCount: Int): Int =
+        Math.ceilDiv(finalShippingFee ?: shippingFee, maxOf(participantCount, 1))
+}

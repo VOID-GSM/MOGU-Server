@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.transaction.annotation.Transactional
+import java.time.LocalDateTime
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -91,8 +92,9 @@ class UserServiceTest @Autowired constructor(
     fun `내가 참여한 공구는 최근 참여순으로 조회된다`() {
         val owner = saveUser("owner")
         val user = saveUser("a")
-        val first = groupBuyRepository.save(GroupBuy(owner, "첫 공구", Category.FOOD))
-        val second = groupBuyRepository.save(GroupBuy(owner, "두번째 공구", Category.DAILY))
+        val deadline = LocalDateTime.now().plusDays(1)
+        val first = groupBuyRepository.save(GroupBuy(owner, "첫 공구", Category.FOOD, "설명", 0, deadline))
+        val second = groupBuyRepository.save(GroupBuy(owner, "두번째 공구", Category.DAILY, "설명", 0, deadline))
         participationRepository.save(Participation(user, first))
         participationRepository.save(Participation(user, second))
         clearContext()
