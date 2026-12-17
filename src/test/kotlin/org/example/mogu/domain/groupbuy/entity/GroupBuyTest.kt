@@ -18,6 +18,14 @@ class GroupBuyTest {
     }
 
     @Test
+    fun `확정 배송비는 나머지를 앞 참여자부터 1원씩 더해 합계가 정확히 맞는다`() {
+        val shares = groupBuy(shippingFee = 3000).shippingShares(7)
+
+        assertEquals(listOf(429, 429, 429, 429, 428, 428, 428), shares)
+        assertEquals(3000, shares.sum())
+    }
+
+    @Test
     fun `상태는 다음 단계나 취소로만 바뀐다`() {
         val groupBuy = groupBuy()
 

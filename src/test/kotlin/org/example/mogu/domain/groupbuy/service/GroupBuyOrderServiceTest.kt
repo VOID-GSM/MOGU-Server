@@ -56,8 +56,8 @@ class GroupBuyOrderServiceTest @Autowired constructor(
 
         val result = groupBuyOrderService.settle(owner.id, groupBuy.id, SettlementRequest(4001))
 
-        assertEquals(2001, result.shippingShare)
-        assertEquals(listOf(4001, 6001), result.participants.map { it.finalAmount })
+        assertEquals(listOf(2001, 2000), result.participants.map { it.shippingShare })
+        assertEquals(listOf(4001, 6000), result.participants.map { it.finalAmount })
     }
 
     @Test

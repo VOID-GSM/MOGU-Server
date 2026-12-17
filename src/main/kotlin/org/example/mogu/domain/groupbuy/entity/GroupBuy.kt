@@ -100,4 +100,11 @@ class GroupBuy(
 
     fun shippingShare(participantCount: Int): Int =
         Math.ceilDiv(finalShippingFee ?: shippingFee, maxOf(participantCount, 1))
+
+    fun shippingShares(participantCount: Int): List<Int> {
+        val fee = finalShippingFee ?: shippingFee
+        val base = fee / maxOf(participantCount, 1)
+        val remainder = fee % maxOf(participantCount, 1)
+        return List(participantCount) { index -> if (index < remainder) base + 1 else base }
+    }
 }

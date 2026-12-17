@@ -37,11 +37,12 @@ class GroupBuyOrderService(
         groupBuy.settle(request.finalShippingFee)
 
         val participations = participationRepository.findAllByGroupBuyIdOrderById(groupBuyId)
-        val shippingShare = groupBuy.shippingShare(participations.size)
+        val shares = groupBuy.shippingShares(participations.size)
         return SettlementResponse(
-            shippingShare = shippingShare,
-            participants = participations.map {
-                ParticipantSettlement(it.id, it.user.id, it.user.name, it.settle(shippingShare))
+            participants = participations.zip(shares) { participation, share ->
+                ParticipantSettlement(
+                    participation.id, participation.user.id, participation.user.name, share, participation.settle(share),
+                )
             },
         )
     }

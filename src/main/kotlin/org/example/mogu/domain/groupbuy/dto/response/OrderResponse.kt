@@ -14,7 +14,6 @@ data class OptionOrderSummary(
 )
 
 data class SettlementResponse(
-    val shippingShare: Int,
     val participants: List<ParticipantSettlement>,
 )
 
@@ -22,5 +21,6 @@ data class ParticipantSettlement(
     val participationId: Long,
     val userId: Long,
     val userName: String,
+    val shippingShare: Int,
     val finalAmount: Int,
 )
