@@ -39,7 +39,7 @@ data class GroupBuyDetailResponse(
     val options: List<OptionResponse>,
 ) {
     companion object {
-        fun of(groupBuy: GroupBuy, participantCount: Int, favorited: Boolean) = GroupBuyDetailResponse(
+        fun of(groupBuy: GroupBuy, participantCount: Int, joined: Boolean, favorited: Boolean) = GroupBuyDetailResponse(
             id = groupBuy.id,
             ownerId = groupBuy.owner.id,
             ownerName = groupBuy.owner.name,
@@ -51,7 +51,7 @@ data class GroupBuyDetailResponse(
             shippingFee = groupBuy.shippingFee,
             finalShippingFee = groupBuy.finalShippingFee,
             participantCount = participantCount,
-            expectedShippingShare = groupBuy.shippingShare(participantCount),
+            expectedShippingShare = groupBuy.expectedShippingShare(participantCount, joined),
             favorited = favorited,
             options = groupBuy.options.map(OptionResponse::from),
         )

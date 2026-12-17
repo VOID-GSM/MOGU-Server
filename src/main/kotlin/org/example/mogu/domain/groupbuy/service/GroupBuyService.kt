@@ -49,6 +49,7 @@ class GroupBuyService(
         GroupBuyDetailResponse.of(
             groupBuy = groupBuyRepository.getGroupBuy(groupBuyId),
             participantCount = participationRepository.countByGroupBuyId(groupBuyId).toInt(),
+            joined = participationRepository.existsByUserIdAndGroupBuyId(userId, groupBuyId),
             favorited = favoriteRepository.existsByUserIdAndGroupBuyId(userId, groupBuyId),
         )
 
@@ -61,7 +62,7 @@ class GroupBuyService(
         }
         val count = participationRepository.countByGroupBuyId(groupBuy.id).toInt()
         val joined = participationRepository.existsByUserIdAndGroupBuyId(userId, groupBuy.id)
-        val shippingShare = groupBuy.shippingShare(if (joined) count else count + 1)
+        val shippingShare = groupBuy.expectedShippingShare(count, joined)
         return PricePreviewResponse(itemsAmount, shippingShare, itemsAmount + shippingShare)
     }
 
