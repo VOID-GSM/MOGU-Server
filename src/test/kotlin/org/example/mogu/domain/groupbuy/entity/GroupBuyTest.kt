@@ -63,15 +63,6 @@ class GroupBuyTest {
         assertFailsWith<NotGroupBuyOwnerException> { groupBuy.validateOwner(groupBuy.owner.id + 1) }
     }
 
-    private fun groupBuy(shippingFee: Int = 3000) = GroupBuy(
-        owner = User(email = "owner@test.gsm.hs.kr", name = "owner"),
-        title = "공구",
-        category = Category.FOOD,
-        description = "설명",
-        shippingFee = shippingFee,
-        deadline = LocalDateTime.now().plusDays(1),
-    )
-
     @Test
     fun `최종 가격을 확정하지 않으면 완료할 수 없다`() {
         val groupBuy = groupBuy().apply { changeStatus(GroupBuyStatus.CLOSED) }
@@ -80,4 +71,13 @@ class GroupBuyTest {
         groupBuy.settle(3000)
         groupBuy.changeStatus(GroupBuyStatus.COMPLETED)
     }
+
+    private fun groupBuy(shippingFee: Int = 3000) = GroupBuy(
+        owner = User(email = "owner@test.gsm.hs.kr", name = "owner"),
+        title = "공구",
+        category = Category.FOOD,
+        description = "설명",
+        shippingFee = shippingFee,
+        deadline = LocalDateTime.now().plusDays(1),
+    )
 }
