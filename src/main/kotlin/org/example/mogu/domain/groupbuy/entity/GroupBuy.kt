@@ -16,6 +16,7 @@ import jakarta.persistence.OrderBy
 import jakarta.persistence.Table
 import org.example.mogu.domain.groupbuy.exception.GroupBuyNotRecruitingException
 import org.example.mogu.domain.groupbuy.exception.GroupBuyNotSettleableException
+import org.example.mogu.domain.groupbuy.exception.GroupBuyNotSettledException
 import org.example.mogu.domain.groupbuy.exception.GroupBuyOptionNotFoundException
 import org.example.mogu.domain.groupbuy.exception.InvalidGroupBuyStatusChangeException
 import org.example.mogu.domain.groupbuy.exception.NotGroupBuyOwnerException
@@ -101,6 +102,9 @@ class GroupBuy(
 
     fun shippingShare(participantCount: Int): Int =
         Math.ceilDiv(finalShippingFee ?: shippingFee, maxOf(participantCount, 1))
+
+    fun expectedShippingShare(participantCount: Int, joined: Boolean): Int =
+        shippingShare(if (joined) participantCount else participantCount + 1)
 
     fun shippingShares(participantCount: Int): List<Int> {
         val fee = finalShippingFee ?: shippingFee
