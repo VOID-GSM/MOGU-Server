@@ -1,11 +1,13 @@
 package org.example.mogu.domain.groupbuy.repository
 
+import jakarta.persistence.LockModeType
 import org.example.mogu.domain.groupbuy.entity.Category
 import org.example.mogu.domain.groupbuy.entity.GroupBuy
 import org.example.mogu.domain.groupbuy.entity.GroupBuyStatus
 import org.example.mogu.domain.groupbuy.exception.GroupBuyNotFoundException
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.data.repository.query.Param
@@ -28,10 +30,17 @@ interface GroupBuyRepository : JpaRepository<GroupBuy, Long> {
         @Param("cursor") cursor: Long?,
         pageable: Pageable,
     ): List<GroupBuy>
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select g from GroupBuy g where g.id = :id")
+    fun findByIdForUpdate(@Param("id") id: Long): GroupBuy?
 }
 
 fun GroupBuyRepository.getGroupBuy(id: Long): GroupBuy =
     findByIdOrNull(id) ?: throw GroupBuyNotFoundException()
+
+fun GroupBuyRepository.getGroupBuyForUpdate(id: Long): GroupBuy =
+    findByIdForUpdate(id) ?: throw GroupBuyNotFoundException()
 
 fun GroupBuyRepository.getOwnedGroupBuy(id: Long, userId: Long): GroupBuy =
     getGroupBuy(id).also { it.validateOwner(userId) }

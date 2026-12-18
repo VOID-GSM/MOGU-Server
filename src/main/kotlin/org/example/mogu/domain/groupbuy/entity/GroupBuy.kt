@@ -14,12 +14,14 @@ import jakarta.persistence.ManyToOne
 import jakarta.persistence.OneToMany
 import jakarta.persistence.OrderBy
 import jakarta.persistence.Table
+import org.example.mogu.domain.groupbuy.exception.GroupBuyNotJoinableException
 import org.example.mogu.domain.groupbuy.exception.GroupBuyNotRecruitingException
 import org.example.mogu.domain.groupbuy.exception.GroupBuyNotSettleableException
 import org.example.mogu.domain.groupbuy.exception.GroupBuyNotSettledException
 import org.example.mogu.domain.groupbuy.exception.GroupBuyOptionNotFoundException
 import org.example.mogu.domain.groupbuy.exception.InvalidGroupBuyStatusChangeException
 import org.example.mogu.domain.groupbuy.exception.NotGroupBuyOwnerException
+import org.example.mogu.domain.groupbuy.exception.SoldOutOptionException
 import org.example.mogu.domain.user.entity.User
 import java.time.LocalDateTime
 
@@ -69,6 +71,13 @@ class GroupBuy(
 
     fun findOption(optionId: Long): GroupBuyOption =
         options.find { it.id == optionId } ?: throw GroupBuyOptionNotFoundException()
+
+    fun findOrderableOption(optionId: Long): GroupBuyOption =
+        findOption(optionId).also { if (it.soldOut) throw SoldOutOptionException() }
+
+    fun validateJoinable(now: LocalDateTime = LocalDateTime.now()) {
+        if (status != GroupBuyStatus.RECRUITING || !deadline.isAfter(now)) throw GroupBuyNotJoinableException()
+    }
 
     fun validateOwner(userId: Long) {
         if (owner.id != userId) throw NotGroupBuyOwnerException()
