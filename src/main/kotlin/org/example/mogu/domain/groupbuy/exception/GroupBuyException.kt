@@ -9,6 +9,9 @@ class GroupBuyNoticeNotFoundException : MoguException(HttpStatus.NOT_FOUND, "공
 class NotGroupBuyOwnerException : MoguException(HttpStatus.FORBIDDEN, "공구 개설자만 할 수 있습니다.")
 class NotGroupBuyParticipantException : MoguException(HttpStatus.FORBIDDEN, "공구 참여자만 볼 수 있습니다.")
 class GroupBuyNotRecruitingException : MoguException(HttpStatus.CONFLICT, "모집 중인 공구만 수정할 수 있습니다.")
+class GroupBuyNotJoinableException :
+    MoguException(HttpStatus.CONFLICT, "모집 중이고 마감 전인 공구에만 참여하거나 참여 내용을 바꿀 수 있습니다.")
+class PickupSlotNotFoundException : MoguException(HttpStatus.NOT_FOUND, "수령 시간대를 찾을 수 없습니다.")
 class InvalidGroupBuyStatusChangeException : MoguException(HttpStatus.CONFLICT, "현재 상태에서 바꿀 수 없는 상태입니다.")
 class SoldOutOptionException : MoguException(HttpStatus.CONFLICT, "품절된 옵션입니다.")
 class GroupBuyNotSettleableException :
