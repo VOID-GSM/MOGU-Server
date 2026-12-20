@@ -8,7 +8,7 @@
 | 항목 | 값 |
 |------|-----|
 | 언어 / 프레임워크 | Kotlin 2.4 / Spring Boot 4.2 (JDK 21), Gradle Kotlin DSL |
-| 영속성 | Spring Data JPA, MySQL. `ddl-auto=update` |
+| 영속성 | Spring Data JPA, MySQL. 스키마는 Flyway(`src/main/resources/db/migration`), `ddl-auto=validate` |
 | 보안 | Spring Security, OAuth2 Client. 현재 `/health`만 permitAll, 나머지 authenticated |
 | 그 외 | bean validation, Jackson 3(`jackson-module-kotlin`) |
 | 테스트 | JUnit 5(`kotlin-test-junit5`) |
@@ -64,6 +64,8 @@ org.example.mogu
 - `Authentication.userId()`는 `name`을 `users.id`로 읽는다. JWT `sub`에 `users.id`를 넣어 발급해야 하고, 외부 OAuth2 사용자 식별자가 `name`으로 들어오는 인증 경로를 열면 다른 회원으로 조회된다 (#5)
 - `LocalDateTime.now()`는 JVM 타임존을 따른다. 배포 환경은 `TZ=Asia/Seoul`(또는 `-Duser.timezone=Asia/Seoul`)로 고정한다 (#5)
 - 참여 생성·옵션 변경·취소는 `RECRUITING`에서만 허용한다. 정산(`settle`) 때 저장한 `finalAmount`는 다시 계산하지 않으므로 마감 후 참여가 바뀌면 금액이 틀어진다 (#4)
+- 엔티티(컬럼·테이블·enum 값)를 바꾸면 `V<다음번호>__<설명>.sql`을 같은 PR에 넣는다. 이미 적용된 마이그레이션 파일은 수정하지 않는다(체크섬이 달라 기동 실패). `validate`는 테이블·컬럼·타입만 보고 유니크 키·NOT NULL은 보지 않으므로, `favorite`·`push_token`의 upsert가 기대는 유니크 키는 마이그레이션에서 직접 지켜야 한다 (#7)
+- `@Enumerated(STRING)`은 MySQL `enum(...)` 컬럼이다. enum 상수를 추가하면 `ALTER TABLE ... MODIFY` 마이그레이션이 필요하다 (#7)
 
 ## Git
 
