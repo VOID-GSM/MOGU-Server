@@ -66,6 +66,7 @@ org.example.mogu
 - 참여 생성·옵션 변경·취소는 `RECRUITING`에서만 허용한다. 정산(`settle`) 때 저장한 `finalAmount`는 다시 계산하지 않으므로 마감 후 참여가 바뀌면 금액이 틀어진다 (#4)
 - 엔티티(컬럼·테이블·enum 값)를 바꾸면 `V<다음번호>__<설명>.sql`을 같은 PR에 넣는다. 이미 적용된 마이그레이션 파일은 수정하지 않는다(체크섬이 달라 기동 실패). `validate`는 테이블·컬럼·타입만 보고 유니크 키·NOT NULL은 보지 않으므로, `favorite`·`push_token`의 upsert가 기대는 유니크 키는 마이그레이션에서 직접 지켜야 한다 (#7)
 - `@Enumerated(STRING)`은 MySQL `enum(...)` 컬럼이다. enum 상수를 추가하면 `ALTER TABLE ... MODIFY` 마이그레이션이 필요하다 (#7)
+- Flyway 도입 전(`ddl-auto=update`)에 만든 로컬 DB는 히스토리 테이블이 없어 기동이 실패한다. `DROP DATABASE mogu; CREATE DATABASE mogu;` 후 다시 띄운다. `baseline-on-migrate`는 쓰지 않는다(옛 스키마에 남은 컬럼·제약을 `validate`가 못 잡는다) (#7)
 
 ## Git
 
