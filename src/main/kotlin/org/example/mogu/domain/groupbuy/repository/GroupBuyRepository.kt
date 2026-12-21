@@ -8,9 +8,11 @@ import org.example.mogu.domain.groupbuy.exception.GroupBuyNotFoundException
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Lock
+import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.data.repository.query.Param
+import java.time.LocalDateTime
 
 interface GroupBuyRepository : JpaRepository<GroupBuy, Long> {
     fun findAllByOwnerIdOrderByIdDesc(ownerId: Long): List<GroupBuy>
@@ -34,6 +36,17 @@ interface GroupBuyRepository : JpaRepository<GroupBuy, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select g from GroupBuy g where g.id = :id")
     fun findByIdForUpdate(@Param("id") id: Long): GroupBuy?
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(
+        """
+        update GroupBuy g
+        set g.status = org.example.mogu.domain.groupbuy.entity.GroupBuyStatus.CLOSED
+        where g.status = org.example.mogu.domain.groupbuy.entity.GroupBuyStatus.RECRUITING
+          and g.deadline <= :now
+        """
+    )
+    fun closeExpired(@Param("now") now: LocalDateTime): Int
 }
 
 fun GroupBuyRepository.getGroupBuy(id: Long): GroupBuy =

@@ -37,7 +37,7 @@
 
 ```
 org.example.mogu
-├── domain/<도메인>/{controller, service, repository, entity, dto/request, dto/response, exception}
+├── domain/<도메인>/{controller, scheduler, service, repository, entity, dto/request, dto/response, exception}
 └── global/{config, exception, security}
 ```
 
@@ -46,6 +46,7 @@ org.example.mogu
 ## 계층 역할
 
 - **controller**: 요청/응답만. 비즈니스 로직 금지.
+- **scheduler**: `@Scheduled`로 service를 호출만 한다. 트랜잭션·로직은 service에. 테스트는 Gradle이 `test` 프로필로 돌려 스케줄링이 꺼져 있으므로(`SchedulingConfig`) service 메서드를 직접 호출해 검증한다.
 - **service**: 비즈니스 로직. HTTP 객체(`HttpServletRequest`, `ResponseEntity`) 사용 금지.
 - **repository**: DB 접근만.
 
