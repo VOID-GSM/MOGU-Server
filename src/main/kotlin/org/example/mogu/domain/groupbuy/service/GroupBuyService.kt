@@ -99,6 +99,6 @@ class GroupBuyService(
 
     @Transactional
     fun changeSoldOut(userId: Long, groupBuyId: Long, optionId: Long, request: ChangeSoldOutRequest) {
-        groupBuyRepository.getOwnedGroupBuy(groupBuyId, userId).findOption(optionId).soldOut = request.soldOut
+        groupBuyRepository.getOwnedGroupBuyForUpdate(groupBuyId, userId).findOption(optionId).soldOut = request.soldOut
     }
 }
