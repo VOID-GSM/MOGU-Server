@@ -25,6 +25,7 @@ import org.springframework.data.domain.PageRequest
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.LocalDateTime
 
 private const val PAGE_SIZE = 20
 
@@ -55,6 +56,7 @@ class GroupBuyService(
 
     fun previewPrice(userId: Long, request: PricePreviewRequest): PricePreviewResponse {
         val groupBuy = groupBuyRepository.getGroupBuy(request.groupBuyId)
+        groupBuy.validateJoinable()
         val itemsAmount = request.items.sumOf { item ->
             val option = groupBuy.findOption(item.optionId)
             if (option.soldOut) throw SoldOutOptionException()
@@ -91,6 +93,10 @@ class GroupBuyService(
     fun changeStatus(userId: Long, groupBuyId: Long, request: ChangeStatusRequest) {
         groupBuyRepository.getOwnedGroupBuy(groupBuyId, userId).changeStatus(request.status)
     }
+
+    @Transactional
+    fun closeExpired(now: LocalDateTime = LocalDateTime.now()): Int =
+        groupBuyRepository.closeExpired(now)
 
     @Transactional
     fun changeSoldOut(userId: Long, groupBuyId: Long, optionId: Long, request: ChangeSoldOutRequest) {

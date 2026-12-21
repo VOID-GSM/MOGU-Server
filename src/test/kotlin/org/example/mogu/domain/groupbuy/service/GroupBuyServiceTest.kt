@@ -5,8 +5,11 @@ import org.example.mogu.domain.groupbuy.dto.request.OrderItemRequest
 import org.example.mogu.domain.groupbuy.dto.request.PricePreviewRequest
 import org.example.mogu.domain.groupbuy.entity.Category
 import org.example.mogu.domain.groupbuy.entity.GroupBuy
+import org.example.mogu.domain.groupbuy.entity.GroupBuyStatus
+import org.example.mogu.domain.groupbuy.exception.GroupBuyNotJoinableException
 import org.example.mogu.domain.groupbuy.exception.SoldOutOptionException
 import org.example.mogu.domain.groupbuy.repository.GroupBuyRepository
+import org.example.mogu.domain.groupbuy.repository.getGroupBuy
 import org.example.mogu.domain.participation.entity.Participation
 import org.example.mogu.domain.participation.repository.ParticipationRepository
 import org.example.mogu.domain.user.entity.User
@@ -76,12 +79,49 @@ class GroupBuyServiceTest @Autowired constructor(
         }
     }
 
+    @Test
+    fun `모집 마감이거나 마감 시각이 지난 공구는 가격 미리보기를 할 수 없다`() {
+        val closed = saveGroupBuy(saveUser("owner")).apply { changeStatus(GroupBuyStatus.CLOSED) }
+        val expired = saveGroupBuy(saveUser("owner2"), deadline = LocalDateTime.now().minusMinutes(1))
+        val viewer = saveUser("viewer")
+        clearContext()
+
+        assertFailsWith<GroupBuyNotJoinableException> {
+            groupBuyService.previewPrice(viewer.id, PricePreviewRequest(closed.id, listOf(OrderItemRequest(closed.options.first().id, 1))))
+        }
+        assertFailsWith<GroupBuyNotJoinableException> {
+            groupBuyService.previewPrice(viewer.id, PricePreviewRequest(expired.id, listOf(OrderItemRequest(expired.options.first().id, 1))))
+        }
+    }
+
+    @Test
+    fun `마감 시각이 되었거나 지난 모집 중 공구만 모집 마감으로 바뀐다`() {
+        val now = LocalDateTime.of(2026, 12, 21, 18, 0)
+        val owner = saveUser("owner")
+        val expired = saveGroupBuy(owner, deadline = now.minusMinutes(1))
+        val dueNow = saveGroupBuy(owner, deadline = now)
+        val open = saveGroupBuy(owner, deadline = now.plusMinutes(1))
+        val canceled = saveGroupBuy(owner, deadline = now.minusMinutes(1)).apply { changeStatus(GroupBuyStatus.CANCELED) }
+        clearContext()
+
+        groupBuyService.closeExpired(now)
+
+        assertEquals(GroupBuyStatus.CLOSED, groupBuyRepository.getGroupBuy(expired.id).status)
+        assertEquals(GroupBuyStatus.CLOSED, groupBuyRepository.getGroupBuy(dueNow.id).status)
+        assertEquals(GroupBuyStatus.RECRUITING, groupBuyRepository.getGroupBuy(open.id).status)
+        assertEquals(GroupBuyStatus.CANCELED, groupBuyRepository.getGroupBuy(canceled.id).status)
+    }
+
     private fun saveGroupBuyWithParticipants(participantCount: Int): GroupBuy {
-        val groupBuy = GroupBuy(saveUser("owner"), "공구", Category.FOOD, "설명", 3000, LocalDateTime.now().plusDays(1))
-        groupBuy.addOption("과자", 1000)
-        groupBuyRepository.save(groupBuy)
+        val groupBuy = saveGroupBuy(saveUser("owner"))
         repeat(participantCount) { index -> participationRepository.save(Participation(saveUser("p$index"), groupBuy)) }
         return groupBuy
+    }
+
+    private fun saveGroupBuy(owner: User, deadline: LocalDateTime = LocalDateTime.now().plusDays(1)): GroupBuy {
+        val groupBuy = GroupBuy(owner, "공구", Category.FOOD, "설명", 3000, deadline)
+        groupBuy.addOption("과자", 1000)
+        return groupBuyRepository.save(groupBuy)
     }
 
     private fun saveUser(key: String): User =
