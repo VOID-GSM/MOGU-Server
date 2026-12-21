@@ -7,6 +7,7 @@ import org.example.mogu.domain.groupbuy.dto.response.ParticipantSettlement
 import org.example.mogu.domain.groupbuy.dto.response.SettlementResponse
 import org.example.mogu.domain.groupbuy.repository.GroupBuyRepository
 import org.example.mogu.domain.groupbuy.repository.getOwnedGroupBuy
+import org.example.mogu.domain.groupbuy.repository.getOwnedGroupBuyForUpdate
 import org.example.mogu.domain.participation.repository.ParticipationRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -33,7 +34,7 @@ class GroupBuyOrderService(
 
     @Transactional
     fun settle(userId: Long, groupBuyId: Long, request: SettlementRequest): SettlementResponse {
-        val groupBuy = groupBuyRepository.getOwnedGroupBuy(groupBuyId, userId)
+        val groupBuy = groupBuyRepository.getOwnedGroupBuyForUpdate(groupBuyId, userId)
         groupBuy.settle(request.finalShippingFee)
 
         val participations = participationRepository.findAllByGroupBuyIdOrderById(groupBuyId)
