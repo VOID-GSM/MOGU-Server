@@ -57,3 +57,6 @@ fun GroupBuyRepository.getGroupBuyForUpdate(id: Long): GroupBuy =
 
 fun GroupBuyRepository.getOwnedGroupBuy(id: Long, userId: Long): GroupBuy =
     getGroupBuy(id).also { it.validateOwner(userId) }
+
+fun GroupBuyRepository.getOwnedGroupBuyForUpdate(id: Long, userId: Long): GroupBuy =
+    getGroupBuyForUpdate(id).also { it.validateOwner(userId) }
