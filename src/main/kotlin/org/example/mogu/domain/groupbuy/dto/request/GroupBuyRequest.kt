@@ -24,7 +24,7 @@ data class CreateGroupBuyRequest(
 
 data class OptionRequest(
     @field:NotBlank @field:Size(max = 100) val name: String,
-    @field:Positive val price: Int,
+    @field:Positive @field:Max(10_000_000) val price: Int,
 )
 
 data class UpdateGroupBuyRequest(
