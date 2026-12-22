@@ -13,11 +13,9 @@ import org.example.mogu.domain.groupbuy.dto.response.PricePreviewResponse
 import org.example.mogu.domain.groupbuy.entity.Category
 import org.example.mogu.domain.groupbuy.entity.GroupBuy
 import org.example.mogu.domain.groupbuy.entity.GroupBuyStatus
-import org.example.mogu.domain.groupbuy.exception.SoldOutOptionException
 import org.example.mogu.domain.groupbuy.repository.FavoriteRepository
 import org.example.mogu.domain.groupbuy.repository.GroupBuyRepository
 import org.example.mogu.domain.groupbuy.repository.getGroupBuy
-import org.example.mogu.domain.groupbuy.repository.getOwnedGroupBuy
 import org.example.mogu.domain.groupbuy.repository.getOwnedGroupBuyForUpdate
 import org.example.mogu.domain.participation.repository.ParticipationRepository
 import org.example.mogu.domain.user.exception.UserNotFoundException
