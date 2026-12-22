@@ -14,18 +14,18 @@ data class ParticipationItemResponse(
     val name: String,
     val price: Int,
     val quantity: Int,
-    val amount: Int,
+    val amount: Long,
 ) {
     companion object {
         fun from(item: ParticipationItem) = ParticipationItemResponse(
-            item.option.id, item.option.name, item.option.price, item.quantity, item.option.price * item.quantity,
+            item.option.id, item.option.name, item.option.price, item.quantity, item.option.price.toLong() * item.quantity,
         )
     }
 }
 
 data class PaymentResponse(
     val id: Long,
-    val amount: Int,
+    val amount: Long,
     val status: PaymentStatus,
     val reportedAt: LocalDateTime?,
 ) {
@@ -38,8 +38,8 @@ data class MyParticipationResponse(
     val id: Long,
     val groupBuyId: Long,
     val items: List<ParticipationItemResponse>,
-    val itemsAmount: Int,
-    val finalAmount: Int?,
+    val itemsAmount: Long,
+    val finalAmount: Long?,
     val pickupSlot: PickupSlotResponse?,
     val payments: List<PaymentResponse>,
 ) {

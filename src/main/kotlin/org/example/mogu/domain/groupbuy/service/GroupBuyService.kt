@@ -16,7 +16,7 @@ import org.example.mogu.domain.groupbuy.entity.GroupBuyStatus
 import org.example.mogu.domain.groupbuy.repository.FavoriteRepository
 import org.example.mogu.domain.groupbuy.repository.GroupBuyRepository
 import org.example.mogu.domain.groupbuy.repository.getGroupBuy
-import org.example.mogu.domain.groupbuy.repository.getOwnedGroupBuyForUpdate
+import org.example.mogu.domain.groupbuy.repository.getOwnedGroupBuy
 import org.example.mogu.domain.participation.repository.ParticipationRepository
 import org.example.mogu.domain.user.exception.UserNotFoundException
 import org.example.mogu.domain.user.repository.UserRepository
@@ -57,7 +57,7 @@ class GroupBuyService(
         val groupBuy = groupBuyRepository.getGroupBuy(request.groupBuyId)
         groupBuy.validateJoinable()
         val itemsAmount = request.items.sumOf { item ->
-            groupBuy.findOrderableOption(item.optionId).price * item.quantity
+            groupBuy.findOrderableOption(item.optionId).price.toLong() * item.quantity
         }
         val count = participationRepository.countByGroupBuyId(groupBuy.id).toInt()
         val joined = participationRepository.existsByUserIdAndGroupBuyId(userId, groupBuy.id)
@@ -82,13 +82,13 @@ class GroupBuyService(
 
     @Transactional
     fun update(userId: Long, groupBuyId: Long, request: UpdateGroupBuyRequest) {
-        groupBuyRepository.getOwnedGroupBuyForUpdate(groupBuyId, userId)
+        groupBuyRepository.getOwnedGroupBuy(groupBuyId, userId)
             .update(request.title, request.category, request.description, request.shippingFee, request.deadline)
     }
 
     @Transactional
     fun changeStatus(userId: Long, groupBuyId: Long, request: ChangeStatusRequest) {
-        groupBuyRepository.getOwnedGroupBuyForUpdate(groupBuyId, userId).changeStatus(request.status)
+        groupBuyRepository.getOwnedGroupBuy(groupBuyId, userId).changeStatus(request.status)
     }
 
     @Transactional
@@ -97,6 +97,6 @@ class GroupBuyService(
 
     @Transactional
     fun changeSoldOut(userId: Long, groupBuyId: Long, optionId: Long, request: ChangeSoldOutRequest) {
-        groupBuyRepository.getOwnedGroupBuyForUpdate(groupBuyId, userId).findOption(optionId).soldOut = request.soldOut
+        groupBuyRepository.getOwnedGroupBuy(groupBuyId, userId).findOption(optionId).soldOut = request.soldOut
     }
 }

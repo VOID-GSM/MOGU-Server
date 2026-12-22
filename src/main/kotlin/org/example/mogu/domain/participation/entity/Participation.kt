@@ -32,7 +32,7 @@ class Participation(
     @JoinColumn(name = "group_buy_id", nullable = false)
     val groupBuy: GroupBuy,
 
-    var finalAmount: Int? = null,
+    var finalAmount: Long? = null,
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "pickup_slot_id")
@@ -58,9 +58,9 @@ class Participation(
         newItems.forEach { (option, quantity) -> addItem(option, quantity) }
     }
 
-    fun itemsAmount(): Int = items.sumOf { it.option.price * it.quantity }
+    fun itemsAmount(): Long = items.sumOf { it.option.price.toLong() * it.quantity }
 
-    fun settle(shippingShare: Int): Int = (itemsAmount() + shippingShare).also {
+    fun settle(shippingShare: Int): Long = (itemsAmount() + shippingShare).also {
         finalAmount = it
         payments.add(Payment(this, it))
     }

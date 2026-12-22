@@ -40,9 +40,26 @@ class GroupBuyServiceTest @Autowired constructor(
 
         val preview = groupBuyService.previewPrice(viewer.id, PricePreviewRequest(groupBuy.id, listOf(OrderItemRequest(option.id, 2))))
 
-        assertEquals(2000, preview.itemsAmount)
+        assertEquals(2000L, preview.itemsAmount)
         assertEquals(1000, preview.shippingShare)
-        assertEquals(3000, preview.expectedAmount)
+        assertEquals(3000L, preview.expectedAmount)
+    }
+
+    @Test
+    fun `가격 미리보기 금액이 Int 범위를 넘어도 음수가 되지 않는다`() {
+        val groupBuy = GroupBuy(saveUser("owner"), "공구", Category.FOOD, "설명", 3000, LocalDateTime.now().plusDays(1))
+        repeat(20) { index -> groupBuy.addOption("옵션$index", 10_000_000) }
+        groupBuyRepository.save(groupBuy)
+        val viewer = saveUser("viewer")
+        clearContext()
+
+        val preview = groupBuyService.previewPrice(
+            viewer.id,
+            PricePreviewRequest(groupBuy.id, groupBuy.options.map { OrderItemRequest(it.id, 99) }),
+        )
+
+        assertEquals(19_800_000_000L, preview.itemsAmount)
+        assertEquals(19_800_003_000L, preview.expectedAmount)
     }
 
     @Test

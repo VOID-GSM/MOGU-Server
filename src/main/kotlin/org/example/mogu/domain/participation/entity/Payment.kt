@@ -22,7 +22,7 @@ class Payment(
     val participation: Participation,
 
     @Column(nullable = false)
-    val amount: Int,
+    val amount: Long,
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
