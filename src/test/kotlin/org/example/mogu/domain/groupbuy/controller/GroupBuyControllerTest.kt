@@ -79,6 +79,21 @@ class GroupBuyControllerTest @Autowired constructor(
     }
 
     @Test
+    fun `배송비가 100만 원을 넘으면 400 ProblemDetail`() {
+        val owner = saveUser("owner")
+
+        mockMvc.post("/group-buys") {
+            with(user(owner.id.toString()))
+            with(csrf())
+            contentType = MediaType.APPLICATION_JSON
+            content = createBody(options = """[{"name": "과자", "price": 1000}]""", shippingFee = 1_000_001)
+        }.andExpect {
+            status { isBadRequest() }
+            content { contentType(MediaType.APPLICATION_PROBLEM_JSON) }
+        }
+    }
+
+    @Test
     fun `개설자가 아니면 수정할 때 403 ProblemDetail`() {
         val groupBuy = saveGroupBuy(saveUser("owner"))
         val other = saveUser("other")
@@ -111,12 +126,12 @@ class GroupBuyControllerTest @Autowired constructor(
         }
     }
 
-    private fun createBody(options: String) = """
+    private fun createBody(options: String, shippingFee: Int = 3000) = """
         {
           "title": "과자 공구",
           "category": "FOOD",
           "description": "과자 같이 사요",
-          "shippingFee": 3000,
+          "shippingFee": $shippingFee,
           "deadline": "${LocalDateTime.now().plusDays(3).withNano(0)}",
           "options": $options
         }

@@ -17,7 +17,7 @@ data class CreateGroupBuyRequest(
     @field:NotBlank @field:Size(max = 100) val title: String,
     val category: Category,
     @field:NotBlank @field:Size(max = 2000) val description: String,
-    @field:PositiveOrZero val shippingFee: Int,
+    @field:PositiveOrZero @field:Max(1_000_000) val shippingFee: Int,
     @field:Future val deadline: LocalDateTime,
     @field:NotEmpty @field:Valid val options: List<OptionRequest>,
 )
@@ -31,7 +31,7 @@ data class UpdateGroupBuyRequest(
     @field:Size(min = 1, max = 100) val title: String? = null,
     val category: Category? = null,
     @field:Size(min = 1, max = 2000) val description: String? = null,
-    @field:PositiveOrZero val shippingFee: Int? = null,
+    @field:PositiveOrZero @field:Max(1_000_000) val shippingFee: Int? = null,
     @field:Future val deadline: LocalDateTime? = null,
 )
 
