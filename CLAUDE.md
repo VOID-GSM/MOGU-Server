@@ -9,7 +9,7 @@
 |------|-----|
 | 언어 / 프레임워크 | Kotlin 2.4 / Spring Boot 4.2 (JDK 21), Gradle Kotlin DSL |
 | 영속성 | Spring Data JPA, MySQL. 스키마는 Flyway(`src/main/resources/db/migration`), `ddl-auto=validate` |
-| 보안 | Spring Security, OAuth2 Client. 현재 `/health`만 permitAll, 나머지 authenticated |
+| 보안 | Spring Security, OAuth2 Resource Server(자체 발급 JWT, HS256). `/health`·로그인·콜백·토큰 재발급만 permitAll, 나머지 authenticated |
 | 그 외 | bean validation, Jackson 3(`jackson-module-kotlin`) |
 | 테스트 | JUnit 5(`kotlin-test-junit5`) |
 
@@ -27,6 +27,7 @@
 
 - 공통 설정은 `src/main/resources/application.properties`. 로컬 DB 계정·OAuth 시크릿은 루트의 `application-local.properties`(gitignore됨, `spring.config.import`로 선택 로드).
 - 시크릿을 `application.properties`나 코드에 쓰지 않는다. 새 시크릿이 필요하면 키 이름만 알려주고 `application-local.properties`에 넣으라고 안내한다.
+- DataGSM·JWT 값은 `application.properties`에서 환경 변수로 받는다: `DATAGSM_CLIENT_ID`, `DATAGSM_CLIENT_SECRET`, `DATAGSM_REDIRECT_URI`(기본값 로컬 콜백), `DATAGSM_FRONTEND_REDIRECT_URIS`(로그인 후 돌아갈 앱 주소 허용 목록, 쉼표 구분, 기본값 `mogu://login/callback,http://localhost:8081/login/callback`), `CORS_ALLOWED_ORIGINS`(웹 프론트 출처, 쉼표 구분, 기본값 `http://localhost:8081`), `JWT_SECRET`(32바이트 이상). 테스트는 `src/test/resources/application-test.properties`의 더미 값을 쓴다.
 
 ## 검증을 정직하게
 
@@ -37,7 +38,7 @@
 
 ```
 org.example.mogu
-├── domain/<도메인>/{controller, scheduler, service, repository, entity, dto/request, dto/response, exception}
+├── domain/<도메인>/{controller, scheduler, client, service, repository, entity, dto/request, dto/response, exception}
 └── global/{config, exception, security}
 ```
 
@@ -47,6 +48,7 @@ org.example.mogu
 
 - **controller**: 요청/응답만. 비즈니스 로직 금지.
 - **scheduler**: `@Scheduled`로 service를 호출만 한다. 트랜잭션·로직은 service에. 테스트는 Gradle이 `test` 프로필로 돌려 스케줄링이 꺼져 있으므로(`SchedulingConfig`) service 메서드를 직접 호출해 검증한다.
+- **client**: 외부 API 호출과 응답 변환만. 실패는 도메인 예외로 바꿔 던진다.
 - **service**: 비즈니스 로직. HTTP 객체(`HttpServletRequest`, `ResponseEntity`) 사용 금지.
 - **repository**: DB 접근만.
 

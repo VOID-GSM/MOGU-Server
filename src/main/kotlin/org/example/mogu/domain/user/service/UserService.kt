@@ -38,6 +38,11 @@ class UserService(
     }
 
     @Transactional
+    fun agreeTerms(userId: Long) {
+        findUser(userId).agreeTerms()
+    }
+
+    @Transactional
     fun registerPushToken(userId: Long, request: RegisterPushTokenRequest) {
         if (!userRepository.existsById(userId)) throw UserNotFoundException()
         pushTokenRepository.upsert(request.token, userId)

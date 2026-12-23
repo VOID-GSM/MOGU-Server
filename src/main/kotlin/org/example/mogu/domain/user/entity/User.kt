@@ -12,6 +12,7 @@ import jakarta.persistence.Id
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.Table
 import org.example.mogu.domain.groupbuy.entity.Category
+import java.time.LocalDateTime
 
 @Entity
 @Table(name = "users")
@@ -21,6 +22,18 @@ class User(
 
     @Column(nullable = false)
     var name: String,
+
+    var grade: Int? = null,
+
+    var classNum: Int? = null,
+
+    var number: Int? = null,
+
+    var studentNumber: Int? = null,
+
+    var termsAgreedAt: LocalDateTime? = null,
+
+    var privacyAgreedAt: LocalDateTime? = null,
 
     @Column(nullable = false)
     var pushEnabled: Boolean = true,
@@ -35,6 +48,21 @@ class User(
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     val id: Long = 0,
 ) {
+    fun updateProfile(name: String, grade: Int?, classNum: Int?, number: Int?, studentNumber: Int?) {
+        this.name = name
+        this.grade = grade
+        this.classNum = classNum
+        this.number = number
+        this.studentNumber = studentNumber
+    }
+
+    val termsAgreed: Boolean get() = termsAgreedAt != null && privacyAgreedAt != null
+
+    fun agreeTerms(now: LocalDateTime = LocalDateTime.now()) {
+        if (termsAgreedAt == null) termsAgreedAt = now
+        if (privacyAgreedAt == null) privacyAgreedAt = now
+    }
+
     fun updateNotificationSettings(pushEnabled: Boolean?, categories: Set<Category>?) {
         pushEnabled?.let { this.pushEnabled = it }
         categories?.let {

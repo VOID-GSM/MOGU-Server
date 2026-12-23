@@ -1,6 +1,7 @@
 package org.example.mogu.domain.user.controller
 
 import jakarta.validation.Valid
+import org.example.mogu.domain.user.dto.request.AgreeTermsRequest
 import org.example.mogu.domain.user.dto.request.RegisterPushTokenRequest
 import org.example.mogu.domain.user.dto.request.UpdateNotificationSettingsRequest
 import org.example.mogu.domain.user.service.UserService
@@ -27,6 +28,12 @@ class UserController(private val userService: UserService) {
     @PatchMapping("/notification-settings")
     fun updateNotificationSettings(auth: Authentication, @RequestBody request: UpdateNotificationSettingsRequest) =
         userService.updateNotificationSettings(auth.userId(), request)
+
+    @PostMapping("/terms-agreement")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun agreeTerms(auth: Authentication, @Valid @RequestBody request: AgreeTermsRequest) {
+        userService.agreeTerms(auth.userId())
+    }
 
     @PostMapping("/push-tokens")
     @ResponseStatus(HttpStatus.NO_CONTENT)

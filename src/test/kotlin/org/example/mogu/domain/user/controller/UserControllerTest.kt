@@ -68,6 +68,20 @@ class UserControllerTest @Autowired constructor(
     }
 
     @Test
+    fun `약관 중 하나라도 동의하지 않으면 400 ProblemDetail`() {
+        val me = saveUser()
+
+        mockMvc.post("/users/me/terms-agreement") {
+            with(user(me.id.toString()))
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"termsOfService": true, "privacyPolicy": false}"""
+        }.andExpect {
+            status { isBadRequest() }
+            content { contentType(MediaType.APPLICATION_PROBLEM_JSON) }
+        }
+    }
+
+    @Test
     fun `빈 푸시 토큰이면 400 ProblemDetail`() {
         val me = saveUser()
 
