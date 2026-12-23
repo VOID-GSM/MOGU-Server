@@ -55,6 +55,7 @@ org.example.mogu
 - 엔티티를 API 응답으로 직접 반환하지 않는다. DTO(`data class`)로 변환.
 - 테이블명은 `@Table(name = "snake_case")`로 명시.
 - 쓰기 서비스 메서드에는 `@Transactional`.
+- 금액: 단가·배송비·수량 입력은 `Int`에 상한(`@Max`)을 두고, 곱하거나 더한 금액은 `Long`(`price.toLong() * quantity`)으로 계산한다. 금액 컬럼은 `bigint`. `Int`끼리 곱한 뒤 `toLong()`하면 이미 넘친 값이다 (#10)
 - 불필요한 주석은 작성하지 않는다.
 
 ## 이 코드베이스의 함정

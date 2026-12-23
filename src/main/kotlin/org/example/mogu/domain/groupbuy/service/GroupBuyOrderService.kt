@@ -27,7 +27,7 @@ class GroupBuyOrderService(
 
         val options = groupBuy.options.map { option ->
             val quantity = quantities[option.id] ?: 0
-            OptionOrderSummary(option.id, option.name, quantity, option.price * quantity)
+            OptionOrderSummary(option.id, option.name, quantity, option.price.toLong() * quantity)
         }
         return OrderSummaryResponse(participations.size, options, options.sumOf { it.amount })
     }

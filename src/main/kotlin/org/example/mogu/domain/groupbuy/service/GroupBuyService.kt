@@ -57,7 +57,7 @@ class GroupBuyService(
         val groupBuy = groupBuyRepository.getGroupBuy(request.groupBuyId)
         groupBuy.validateJoinable()
         val itemsAmount = request.items.sumOf { item ->
-            groupBuy.findOrderableOption(item.optionId).price * item.quantity
+            groupBuy.findOrderableOption(item.optionId).price.toLong() * item.quantity
         }
         val count = participationRepository.countByGroupBuyId(groupBuy.id).toInt()
         val joined = participationRepository.existsByUserIdAndGroupBuyId(userId, groupBuy.id)

@@ -59,9 +59,9 @@ data class GroupBuyDetailResponse(
 }
 
 data class PricePreviewResponse(
-    val itemsAmount: Int,
+    val itemsAmount: Long,
     val shippingShare: Int,
-    val expectedAmount: Int,
+    val expectedAmount: Long,
 )
 
 data class CreateGroupBuyResponse(val id: Long)

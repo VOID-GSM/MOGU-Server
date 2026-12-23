@@ -42,7 +42,7 @@ class GroupBuyOrderServiceTest @Autowired constructor(
 
         assertEquals(2, summary.participantCount)
         assertEquals(listOf(3, 2), summary.options.map { it.quantity })
-        assertEquals(6000, summary.totalAmount)
+        assertEquals(6000L, summary.totalAmount)
     }
 
     @Test
@@ -57,7 +57,37 @@ class GroupBuyOrderServiceTest @Autowired constructor(
         val result = groupBuyOrderService.settle(owner.id, groupBuy.id, SettlementRequest(4001))
 
         assertEquals(listOf(2001, 2000), result.participants.map { it.shippingShare })
-        assertEquals(listOf(4001, 6000), result.participants.map { it.finalAmount })
+        assertEquals(listOf(4001L, 6000L), result.participants.map { it.finalAmount })
+    }
+
+    @Test
+    fun `주문 집계 금액이 Int 범위를 넘어도 음수가 되지 않는다`() {
+        val owner = saveUser("owner")
+        val groupBuy = saveGroupBuy(owner, optionCount = 1, price = 10_000_000)
+        val option = groupBuy.options.single()
+        repeat(3) { index -> participate(saveUser("p$index"), groupBuy, option to 99) }
+        clearContext()
+
+        val summary = groupBuyOrderService.getOrderSummary(owner.id, groupBuy.id)
+
+        assertEquals(2_970_000_000L, summary.options.single().amount)
+        assertEquals(2_970_000_000L, summary.totalAmount)
+    }
+
+    @Test
+    fun `최종 금액이 Int 범위를 넘어도 그대로 저장된다`() {
+        val owner = saveUser("owner")
+        val groupBuy = saveGroupBuy(owner, optionCount = 20, price = 10_000_000).apply { changeStatus(GroupBuyStatus.CLOSED) }
+        participate(saveUser("a"), groupBuy, *groupBuy.options.map { it to 99 }.toTypedArray())
+        clearContext()
+
+        val result = groupBuyOrderService.settle(owner.id, groupBuy.id, SettlementRequest(3000))
+        clearContext()
+
+        val participation = participationRepository.findAllByGroupBuyIdOrderById(groupBuy.id).single()
+        assertEquals(19_800_003_000L, result.participants.single().finalAmount)
+        assertEquals(19_800_003_000L, participation.finalAmount)
+        assertEquals(19_800_003_000L, participation.payments.single().amount)
     }
 
     @Test
@@ -76,6 +106,12 @@ class GroupBuyOrderServiceTest @Autowired constructor(
         val groupBuy = GroupBuy(owner, "공구", Category.FOOD, "설명", 3000, LocalDateTime.now().plusDays(1))
         groupBuy.addOption("과자", 1000)
         groupBuy.addOption("음료", 1500)
+        return groupBuyRepository.save(groupBuy)
+    }
+
+    private fun saveGroupBuy(owner: User, optionCount: Int, price: Int): GroupBuy {
+        val groupBuy = GroupBuy(owner, "공구", Category.FOOD, "설명", 3000, LocalDateTime.now().plusDays(1))
+        repeat(optionCount) { index -> groupBuy.addOption("옵션$index", price) }
         return groupBuyRepository.save(groupBuy)
     }
 

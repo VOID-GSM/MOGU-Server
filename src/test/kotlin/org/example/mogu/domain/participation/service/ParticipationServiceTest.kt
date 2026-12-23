@@ -53,7 +53,7 @@ class ParticipationServiceTest @Autowired constructor(
 
         val my = participationService.getMyParticipation(user.id, groupBuy.id)
         assertEquals(listOf(2, 1), my.items.map { it.quantity })
-        assertEquals(3500, my.itemsAmount)
+        assertEquals(3500L, my.itemsAmount)
     }
 
     @Test
@@ -105,7 +105,7 @@ class ParticipationServiceTest @Autowired constructor(
 
         val my = participationService.getMyParticipation(user.id, groupBuy.id)
         assertEquals(listOf(drink.id), my.items.map { it.optionId })
-        assertEquals(4500, my.itemsAmount)
+        assertEquals(4500L, my.itemsAmount)
     }
 
     @Test
@@ -136,7 +136,7 @@ class ParticipationServiceTest @Autowired constructor(
 
         val payment = participationService.getMyParticipation(user.id, groupBuy.id).payments.single()
         assertEquals(PaymentStatus.PENDING, payment.status)
-        assertEquals(5000, payment.amount)
+        assertEquals(5000L, payment.amount)
 
         participationService.reportPayment(user.id, groupBuy.id, payment.id)
         clearContext()
