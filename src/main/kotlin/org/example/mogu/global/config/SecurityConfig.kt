@@ -17,7 +17,7 @@ class SecurityConfig {
         http
             .authorizeHttpRequests { requests ->
                 requests.requestMatchers("/health").permitAll()
-                    .requestMatchers(HttpMethod.POST, "/auth/datagsm", "/auth/refresh").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/auth/datagsm", "/auth/token", "/auth/refresh").permitAll()
                     .requestMatchers(HttpMethod.GET, "/auth/datagsm/callback").permitAll()
                     .anyRequest().authenticated()
             }

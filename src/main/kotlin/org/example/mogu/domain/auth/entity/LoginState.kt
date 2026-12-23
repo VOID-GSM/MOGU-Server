@@ -19,6 +19,9 @@ class LoginState(
     @Column(nullable = false)
     val redirectUri: String,
 
+    @Column(nullable = false, length = 64)
+    val nonceHash: String,
+
     @Column(nullable = false)
     val expiresAt: LocalDateTime,
 )

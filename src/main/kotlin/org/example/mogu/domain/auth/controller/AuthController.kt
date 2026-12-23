@@ -3,6 +3,7 @@ package org.example.mogu.domain.auth.controller
 import jakarta.validation.Valid
 import org.example.mogu.domain.auth.dto.request.LoginUrlRequest
 import org.example.mogu.domain.auth.dto.request.RefreshTokenRequest
+import org.example.mogu.domain.auth.dto.request.TokenExchangeRequest
 import org.example.mogu.domain.auth.service.AuthService
 import org.example.mogu.domain.auth.service.TokenService
 import org.example.mogu.global.security.userId
@@ -25,8 +26,8 @@ class AuthController(
     private val tokenService: TokenService,
 ) {
     @PostMapping("/datagsm")
-    fun createLoginUrl(@RequestBody(required = false) request: LoginUrlRequest?) =
-        authService.createLoginUrl(request?.redirectUri)
+    fun createLoginUrl(@Valid @RequestBody request: LoginUrlRequest) =
+        authService.createLoginUrl(request.redirectUri, request.nonceHash)
 
     @GetMapping("/datagsm/callback")
     fun callback(
@@ -36,6 +37,10 @@ class AuthController(
     ): ResponseEntity<Void> = ResponseEntity.status(HttpStatus.FOUND)
         .header(HttpHeaders.LOCATION, authService.handleCallback(code, state, error))
         .build()
+
+    @PostMapping("/token")
+    fun exchangeToken(@Valid @RequestBody request: TokenExchangeRequest) =
+        authService.exchangeToken(request.code, request.nonce)
 
     @PostMapping("/refresh")
     fun refresh(@Valid @RequestBody request: RefreshTokenRequest) = tokenService.refresh(request.refreshToken)

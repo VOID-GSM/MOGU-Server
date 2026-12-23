@@ -26,17 +26,41 @@ class AuthControllerTest @Autowired constructor(
 ) {
     @Test
     fun `로그인 URL은 인증 없이 받을 수 있다`() {
-        mockMvc.post("/auth/datagsm")
-            .andExpect {
-                status { isOk() }
-                jsonPath("$.url") { exists() }
-            }
+        mockMvc.post("/auth/datagsm") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"nonceHash": "${"a".repeat(64)}"}"""
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.url") { exists() }
+        }
+    }
+
+    @Test
+    fun `nonceHash가 소문자 hex 64자가 아니면 400 ProblemDetail`() {
+        mockMvc.post("/auth/datagsm") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"nonceHash": "NOT-A-HASH"}"""
+        }.andExpect {
+            status { isBadRequest() }
+            content { contentType(MediaType.APPLICATION_PROBLEM_JSON) }
+        }
+    }
+
+    @Test
+    fun `잘못된 로그인 코드로 토큰을 교환하면 401 ProblemDetail`() {
+        mockMvc.post("/auth/token") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"code": "wrong", "nonce": "wrong"}"""
+        }.andExpect {
+            status { isUnauthorized() }
+            content { contentType(MediaType.APPLICATION_PROBLEM_JSON) }
+        }
     }
 
     @Test
     fun `발급한 액세스 토큰으로 인증된 API를 호출할 수 있다`() {
         val email = "${UUID.randomUUID()}@gsm.hs.kr"
-        val tokens = tokenService.signIn(DataGsmUserInfo(email, "ACTIVE")).tokens
+        val tokens = tokenService.issue(tokenService.signIn(DataGsmUserInfo(email, "ACTIVE")).userId)
 
         mockMvc.get("/users/me") { header("Authorization", "Bearer ${tokens.accessToken}") }
             .andExpect {

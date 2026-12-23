@@ -3,6 +3,7 @@ package org.example.mogu.domain.auth.service
 import org.example.mogu.domain.auth.client.DataGsmClient
 import org.example.mogu.domain.auth.client.DataGsmProperties
 import org.example.mogu.domain.auth.dto.response.LoginUrlResponse
+import org.example.mogu.domain.auth.dto.response.TokenExchangeResponse
 import org.example.mogu.domain.auth.entity.LoginState
 import org.example.mogu.domain.auth.exception.DataGsmAccountNotActiveException
 import org.example.mogu.domain.auth.exception.DataGsmLoginFailedException
@@ -17,17 +18,18 @@ class AuthService(
     private val dataGsmClient: DataGsmClient,
     private val dataGsmProperties: DataGsmProperties,
     private val loginStateService: LoginStateService,
+    private val authCodeService: AuthCodeService,
     private val tokenService: TokenService,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
-    fun createLoginUrl(redirectUri: String?): LoginUrlResponse {
+    fun createLoginUrl(redirectUri: String?, nonceHash: String): LoginUrlResponse {
         val target = redirectUri ?: dataGsmProperties.frontendRedirectUris.first()
         if (target !in dataGsmProperties.frontendRedirectUris) throw InvalidRedirectUriException()
 
         val state = SecureTokens.random()
         val codeVerifier = SecureTokens.random(48)
-        loginStateService.create(state, codeVerifier, target)
+        loginStateService.create(state, codeVerifier, target, nonceHash)
         return LoginUrlResponse(dataGsmClient.authorizeUrl(state, SecureTokens.codeChallenge(codeVerifier)))
     }
 
@@ -46,21 +48,20 @@ class AuthService(
             val userInfo = dataGsmClient.getUserInfo(dataGsmToken.accessToken)
             if (!userInfo.isActive) throw DataGsmAccountNotActiveException()
 
-            val result = tokenService.signIn(userInfo)
-            redirect(
-                redirectUri,
-                "accessToken" to result.tokens.accessToken,
-                "refreshToken" to result.tokens.refreshToken,
-                "expiresIn" to result.tokens.accessTokenExpiresIn.toString(),
-                "isNewUser" to result.isNewUser.toString(),
-                fragment = true,
-            )
+            val user = tokenService.signIn(userInfo)
+            redirect(redirectUri, "code" to authCodeService.create(user, loginState.nonceHash))
         } catch (e: DataGsmAccountNotActiveException) {
             redirect(redirectUri, "error" to "account_not_active")
         } catch (e: DataGsmLoginFailedException) {
             log.warn("DataGSM login failed", e)
             redirect(redirectUri, "error" to "login_failed")
         }
+    }
+
+    fun exchangeToken(code: String, nonce: String): TokenExchangeResponse {
+        val user = authCodeService.consume(code, nonce)
+        val tokens = tokenService.issue(user.userId)
+        return TokenExchangeResponse(tokens.accessToken, tokens.refreshToken, tokens.accessTokenExpiresIn, user.isNewUser)
     }
 
     private fun consumeOrNull(state: String): LoginState? =
@@ -70,16 +71,8 @@ class AuthService(
             null
         }
 
-    private fun redirect(baseUri: String, vararg params: Pair<String, String>, fragment: Boolean = false): String {
+    private fun redirect(baseUri: String, vararg params: Pair<String, String>): String {
         val builder = UriComponentsBuilder.fromUriString(baseUri)
-        if (fragment) {
-            val encoded = UriComponentsBuilder.newInstance()
-                .apply { params.forEach { (key, value) -> queryParam(key, value) } }
-                .encode()
-                .build()
-                .query
-            return builder.fragment(encoded).build().toUriString()
-        }
         params.forEach { (key, value) -> builder.queryParam(key, value) }
         return builder.encode().build().toUriString()
     }

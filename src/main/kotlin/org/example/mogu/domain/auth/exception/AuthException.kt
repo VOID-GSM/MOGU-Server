@@ -12,4 +12,5 @@ class DataGsmLoginFailedException(cause: Throwable? = null) :
 }
 class InvalidRedirectUriException : MoguException(HttpStatus.BAD_REQUEST, "허용되지 않은 리다이렉트 주소입니다.")
 class DataGsmAccountNotActiveException : MoguException(HttpStatus.FORBIDDEN, "DataGSM 계정이 아직 활성화되지 않았습니다.")
+class InvalidAuthCodeException : MoguException(HttpStatus.UNAUTHORIZED, "로그인 코드가 만료되었거나 올바르지 않습니다. 다시 로그인해 주세요.")
 class InvalidRefreshTokenException : MoguException(HttpStatus.UNAUTHORIZED, "리프레시 토큰이 만료되었거나 올바르지 않습니다. 다시 로그인해 주세요.")

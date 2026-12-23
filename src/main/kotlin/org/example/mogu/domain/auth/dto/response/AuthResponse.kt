@@ -8,4 +8,11 @@ data class TokenResponse(
     val accessTokenExpiresIn: Long,
 )
 
-data class SignInResult(val tokens: TokenResponse, val isNewUser: Boolean)
+data class TokenExchangeResponse(
+    val accessToken: String,
+    val refreshToken: String,
+    val accessTokenExpiresIn: Long,
+    val isNewUser: Boolean,
+)
+
+data class SignedInUser(val userId: Long, val isNewUser: Boolean)
