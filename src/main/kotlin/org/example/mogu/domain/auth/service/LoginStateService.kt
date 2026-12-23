@@ -14,8 +14,14 @@ private val LOGIN_STATE_TTL: Duration = Duration.ofMinutes(10)
 @Service
 class LoginStateService(private val loginStateRepository: LoginStateRepository) {
     @Transactional
-    fun create(state: String, codeVerifier: String, redirectUri: String, now: LocalDateTime = LocalDateTime.now()) {
-        loginStateRepository.save(LoginState(state, codeVerifier, redirectUri, now.plus(LOGIN_STATE_TTL)))
+    fun create(
+        state: String,
+        codeVerifier: String,
+        redirectUri: String,
+        nonceHash: String,
+        now: LocalDateTime = LocalDateTime.now(),
+    ) {
+        loginStateRepository.save(LoginState(state, codeVerifier, redirectUri, nonceHash, now.plus(LOGIN_STATE_TTL)))
     }
 
     @Transactional
