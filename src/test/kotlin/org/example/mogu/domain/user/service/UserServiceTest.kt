@@ -20,6 +20,7 @@ import java.time.LocalDateTime
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 @SpringBootTest
 @Transactional
@@ -34,6 +35,19 @@ class UserServiceTest @Autowired constructor(
     @Test
     fun `없는 회원을 조회하면 UserNotFoundException`() {
         assertFailsWith<UserNotFoundException> { userService.getMe(-1) }
+    }
+
+    @Test
+    fun `약관에 동의하면 내 정보에 동의 여부가 나오고 다시 동의해도 처음 동의 시각을 유지한다`() {
+        val user = userRepository.save(User(email = "terms@test.gsm.hs.kr", name = "terms"))
+        assertFalse(userService.getMe(user.id).termsAgreed)
+
+        userService.agreeTerms(user.id)
+        val firstAgreedAt = user.termsAgreedAt
+        userService.agreeTerms(user.id)
+
+        assertTrue(userService.getMe(user.id).termsAgreed)
+        assertEquals(firstAgreedAt, user.termsAgreedAt)
     }
 
     @Test
