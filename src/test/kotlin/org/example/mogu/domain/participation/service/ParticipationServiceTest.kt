@@ -7,6 +7,7 @@ import org.example.mogu.domain.groupbuy.entity.Category
 import org.example.mogu.domain.groupbuy.entity.GroupBuy
 import org.example.mogu.domain.groupbuy.entity.GroupBuyStatus
 import org.example.mogu.domain.groupbuy.entity.PickupSlot
+import org.example.mogu.domain.groupbuy.exception.GroupBuyCanceledException
 import org.example.mogu.domain.groupbuy.exception.GroupBuyNotJoinableException
 import org.example.mogu.domain.groupbuy.exception.PickupSlotNotFoundException
 import org.example.mogu.domain.groupbuy.exception.SoldOutOptionException
@@ -144,6 +145,24 @@ class ParticipationServiceTest @Autowired constructor(
         val reported = participationService.getMyParticipation(user.id, groupBuy.id).payments.single()
         assertEquals(PaymentStatus.REPORTED, reported.status)
         assertFailsWith<InvalidPaymentStatusChangeException> {
+            participationService.reportPayment(user.id, groupBuy.id, payment.id)
+        }
+    }
+
+    @Test
+    fun `취소된 공구에서는 입금 신고를 할 수 없다`() {
+        val owner = saveUser("owner")
+        val groupBuy = saveGroupBuy(owner)
+        val user = saveUser("user")
+        participationService.participate(user.id, groupBuy.id, itemsOf(groupBuy.options.first().id to 2))
+        groupBuy.changeStatus(GroupBuyStatus.CLOSED)
+        clearContext()
+        groupBuyOrderService.settle(owner.id, groupBuy.id, SettlementRequest(3000))
+        val payment = participationService.getMyParticipation(user.id, groupBuy.id).payments.single()
+        groupBuyRepository.findById(groupBuy.id).orElseThrow().changeStatus(GroupBuyStatus.CANCELED)
+        clearContext()
+
+        assertFailsWith<GroupBuyCanceledException> {
             participationService.reportPayment(user.id, groupBuy.id, payment.id)
         }
     }

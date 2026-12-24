@@ -60,6 +60,7 @@ class ParticipationService(
 
     @Transactional
     fun reportPayment(userId: Long, groupBuyId: Long, paymentId: Long) {
+        groupBuyRepository.getGroupBuyForUpdate(groupBuyId).validateNotCanceled()
         participationRepository.getMyParticipation(userId, groupBuyId).findPayment(paymentId).report()
     }
 

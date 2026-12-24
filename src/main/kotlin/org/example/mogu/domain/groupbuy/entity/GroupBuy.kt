@@ -14,6 +14,7 @@ import jakarta.persistence.ManyToOne
 import jakarta.persistence.OneToMany
 import jakarta.persistence.OrderBy
 import jakarta.persistence.Table
+import org.example.mogu.domain.groupbuy.exception.GroupBuyCanceledException
 import org.example.mogu.domain.groupbuy.exception.GroupBuyNotJoinableException
 import org.example.mogu.domain.groupbuy.exception.GroupBuyNotRecruitingException
 import org.example.mogu.domain.groupbuy.exception.GroupBuyNotSettleableException
@@ -77,6 +78,10 @@ class GroupBuy(
 
     fun validateJoinable(now: LocalDateTime = LocalDateTime.now()) {
         if (status != GroupBuyStatus.RECRUITING || !deadline.isAfter(now)) throw GroupBuyNotJoinableException()
+    }
+
+    fun validateNotCanceled() {
+        if (status == GroupBuyStatus.CANCELED) throw GroupBuyCanceledException()
     }
 
     fun validateOwner(userId: Long) {
