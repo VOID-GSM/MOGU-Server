@@ -8,4 +8,8 @@ enum class PaymentStatus {
         REPORTED -> next == CONFIRMED || next == REJECTED
         CONFIRMED -> false
     }
+
+    companion object {
+        val TRANSFERRED = setOf(REPORTED, CONFIRMED)
+    }
 }

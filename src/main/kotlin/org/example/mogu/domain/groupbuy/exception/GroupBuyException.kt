@@ -17,3 +17,6 @@ class SoldOutOptionException : MoguException(HttpStatus.CONFLICT, "품절된 옵
 class GroupBuyNotSettleableException :
     MoguException(HttpStatus.CONFLICT, "최종 가격은 모집 마감 상태에서 한 번만 확정할 수 있습니다.")
 class GroupBuyNotSettledException : MoguException(HttpStatus.CONFLICT, "최종 가격을 확정한 뒤에 완료할 수 있습니다.")
+class GroupBuyNotCancelableException :
+    MoguException(HttpStatus.CONFLICT, "송금을 신고했거나 입금이 확인된 참여자가 있어 공구를 취소할 수 없습니다.")
+class GroupBuyCanceledException : MoguException(HttpStatus.CONFLICT, "취소된 공구입니다.")

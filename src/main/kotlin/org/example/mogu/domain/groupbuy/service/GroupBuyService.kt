@@ -13,10 +13,12 @@ import org.example.mogu.domain.groupbuy.dto.response.PricePreviewResponse
 import org.example.mogu.domain.groupbuy.entity.Category
 import org.example.mogu.domain.groupbuy.entity.GroupBuy
 import org.example.mogu.domain.groupbuy.entity.GroupBuyStatus
+import org.example.mogu.domain.groupbuy.exception.GroupBuyNotCancelableException
 import org.example.mogu.domain.groupbuy.repository.FavoriteRepository
 import org.example.mogu.domain.groupbuy.repository.GroupBuyRepository
 import org.example.mogu.domain.groupbuy.repository.getGroupBuy
 import org.example.mogu.domain.groupbuy.repository.getOwnedGroupBuyForUpdate
+import org.example.mogu.domain.participation.entity.PaymentStatus
 import org.example.mogu.domain.participation.repository.ParticipationRepository
 import org.example.mogu.domain.user.exception.UserNotFoundException
 import org.example.mogu.domain.user.repository.UserRepository
@@ -88,7 +90,11 @@ class GroupBuyService(
 
     @Transactional
     fun changeStatus(userId: Long, groupBuyId: Long, request: ChangeStatusRequest) {
-        groupBuyRepository.getOwnedGroupBuyForUpdate(groupBuyId, userId).changeStatus(request.status)
+        val groupBuy = groupBuyRepository.getOwnedGroupBuyForUpdate(groupBuyId, userId)
+        if (request.status == GroupBuyStatus.CANCELED && hasTransferredPayment(groupBuyId)) {
+            throw GroupBuyNotCancelableException()
+        }
+        groupBuy.changeStatus(request.status)
     }
 
     @Transactional
@@ -99,4 +105,7 @@ class GroupBuyService(
     fun changeSoldOut(userId: Long, groupBuyId: Long, optionId: Long, request: ChangeSoldOutRequest) {
         groupBuyRepository.getOwnedGroupBuyForUpdate(groupBuyId, userId).findOption(optionId).soldOut = request.soldOut
     }
+
+    private fun hasTransferredPayment(groupBuyId: Long): Boolean =
+        participationRepository.countPaymentsByGroupBuyIdAndStatusIn(groupBuyId, PaymentStatus.TRANSFERRED) > 0
 }

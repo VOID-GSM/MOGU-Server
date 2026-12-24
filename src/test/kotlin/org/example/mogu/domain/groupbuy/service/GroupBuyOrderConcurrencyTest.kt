@@ -10,7 +10,9 @@ import org.example.mogu.domain.groupbuy.exception.GroupBuyNotSettleableException
 import org.example.mogu.domain.groupbuy.repository.GroupBuyRepository
 import org.example.mogu.domain.groupbuy.repository.getGroupBuy
 import org.example.mogu.domain.participation.entity.Participation
+import org.example.mogu.domain.participation.entity.PaymentStatus
 import org.example.mogu.domain.participation.repository.ParticipationRepository
+import org.example.mogu.domain.participation.service.ParticipationService
 import org.example.mogu.domain.user.entity.User
 import org.example.mogu.domain.user.repository.UserRepository
 import org.example.mogu.global.exception.MoguException
@@ -36,6 +38,7 @@ import kotlin.test.assertTrue
 class GroupBuyOrderConcurrencyTest @Autowired constructor(
     private val groupBuyOrderService: GroupBuyOrderService,
     private val groupBuyService: GroupBuyService,
+    private val participationService: ParticipationService,
     private val userRepository: UserRepository,
     private val groupBuyRepository: GroupBuyRepository,
     private val participationRepository: ParticipationRepository,
@@ -90,6 +93,27 @@ class GroupBuyOrderConcurrencyTest @Autowired constructor(
         failures[0]?.let { assertIs<GroupBuyNotSettleableException>(it) }
         assertNull(failures[1])
         assertEquals(GroupBuyStatus.CANCELED, tx.execute { groupBuyRepository.getGroupBuy(groupBuyId).status })
+    }
+
+    @Test
+    fun `입금 신고와 공구 취소가 동시에 들어와도 취소된 공구에 송금 신고가 남지 않는다`() {
+        saveClosedGroupBuy()
+        groupBuyOrderService.settle(ownerId, groupBuyId, SettlementRequest(4001))
+        val (participantId, paymentId) = tx.execute {
+            participationRepository.findAllByGroupBuyIdOrderById(groupBuyId).first().let { it.user.id to it.payments.single().id }
+        }!!
+
+        val failures = runConcurrently(
+            { participationService.reportPayment(participantId, groupBuyId, paymentId) },
+            { groupBuyService.changeStatus(ownerId, groupBuyId, ChangeStatusRequest(GroupBuyStatus.CANCELED)) },
+        )
+
+        assertEquals(1, failures.count { it == null })
+        tx.executeWithoutResult {
+            val status = groupBuyRepository.getGroupBuy(groupBuyId).status
+            val paymentStatus = participationRepository.findAllByGroupBuyIdOrderById(groupBuyId).first().payments.single().status
+            assertTrue(status != GroupBuyStatus.CANCELED || paymentStatus != PaymentStatus.REPORTED)
+        }
     }
 
     private fun saveClosedGroupBuy() {

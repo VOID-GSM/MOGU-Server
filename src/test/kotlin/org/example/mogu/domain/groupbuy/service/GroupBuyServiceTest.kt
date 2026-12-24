@@ -1,11 +1,13 @@
 package org.example.mogu.domain.groupbuy.service
 
 import jakarta.persistence.EntityManager
+import org.example.mogu.domain.groupbuy.dto.request.ChangeStatusRequest
 import org.example.mogu.domain.groupbuy.dto.request.OrderItemRequest
 import org.example.mogu.domain.groupbuy.dto.request.PricePreviewRequest
 import org.example.mogu.domain.groupbuy.entity.Category
 import org.example.mogu.domain.groupbuy.entity.GroupBuy
 import org.example.mogu.domain.groupbuy.entity.GroupBuyStatus
+import org.example.mogu.domain.groupbuy.exception.GroupBuyNotCancelableException
 import org.example.mogu.domain.groupbuy.exception.GroupBuyNotJoinableException
 import org.example.mogu.domain.groupbuy.exception.SoldOutOptionException
 import org.example.mogu.domain.groupbuy.repository.GroupBuyRepository
@@ -127,6 +129,41 @@ class GroupBuyServiceTest @Autowired constructor(
         assertEquals(GroupBuyStatus.CLOSED, groupBuyRepository.getGroupBuy(dueNow.id).status)
         assertEquals(GroupBuyStatus.RECRUITING, groupBuyRepository.getGroupBuy(open.id).status)
         assertEquals(GroupBuyStatus.CANCELED, groupBuyRepository.getGroupBuy(canceled.id).status)
+    }
+
+    @Test
+    fun `송금 신고된 입금 내역이 있으면 공구를 취소할 수 없다`() {
+        val owner = saveUser("owner")
+        val groupBuy = saveSettledGroupBuy(owner, reported = true)
+        clearContext()
+
+        assertFailsWith<GroupBuyNotCancelableException> {
+            groupBuyService.changeStatus(owner.id, groupBuy.id, ChangeStatusRequest(GroupBuyStatus.CANCELED))
+        }
+    }
+
+    @Test
+    fun `송금 신고가 없으면 정산 후에도 공구를 취소할 수 있다`() {
+        val owner = saveUser("owner")
+        val groupBuy = saveSettledGroupBuy(owner, reported = false)
+        clearContext()
+
+        groupBuyService.changeStatus(owner.id, groupBuy.id, ChangeStatusRequest(GroupBuyStatus.CANCELED))
+        clearContext()
+
+        assertEquals(GroupBuyStatus.CANCELED, groupBuyRepository.getGroupBuy(groupBuy.id).status)
+    }
+
+    private fun saveSettledGroupBuy(owner: User, reported: Boolean): GroupBuy {
+        val groupBuy = saveGroupBuy(owner).apply {
+            changeStatus(GroupBuyStatus.CLOSED)
+            settle(3000)
+        }
+        val participation = Participation(saveUser("participant"), groupBuy).apply { addItem(groupBuy.options.first(), 1) }
+        participation.settle(3000)
+        if (reported) participation.payments.single().report()
+        participationRepository.save(participation)
+        return groupBuy
     }
 
     private fun saveGroupBuyWithParticipants(participantCount: Int): GroupBuy {
