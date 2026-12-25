@@ -3,6 +3,7 @@ package org.example.mogu.domain.user.service
 import org.example.mogu.domain.groupbuy.dto.response.GroupBuySummaryResponse
 import org.example.mogu.domain.groupbuy.repository.FavoriteRepository
 import org.example.mogu.domain.groupbuy.repository.GroupBuyRepository
+import org.example.mogu.domain.notification.exception.MandatoryNotificationException
 import org.example.mogu.domain.participation.repository.ParticipationRepository
 import org.example.mogu.domain.user.dto.request.RegisterPushTokenRequest
 import org.example.mogu.domain.user.dto.request.UpdateNotificationSettingsRequest
@@ -32,8 +33,11 @@ class UserService(
 
     @Transactional
     fun updateNotificationSettings(userId: Long, request: UpdateNotificationSettingsRequest): NotificationSettingsResponse {
-        val user = findUser(userId)
-        user.updateNotificationSettings(request.pushEnabled, request.subscribedCategories)
+        if (request.typeEnabled?.any { (type, enabled) -> type.mandatory && !enabled } == true) {
+            throw MandatoryNotificationException()
+        }
+        val user = userRepository.findByIdForNotificationSettings(userId) ?: throw UserNotFoundException()
+        user.updateNotificationSettings(request.pushEnabled, request.subscribedCategories, request.typeEnabled)
         return NotificationSettingsResponse.from(user)
     }
 

@@ -26,7 +26,7 @@ class UserController(private val userService: UserService) {
     fun getNotificationSettings(auth: Authentication) = userService.getNotificationSettings(auth.userId())
 
     @PatchMapping("/notification-settings")
-    fun updateNotificationSettings(auth: Authentication, @RequestBody request: UpdateNotificationSettingsRequest) =
+    fun updateNotificationSettings(auth: Authentication, @Valid @RequestBody request: UpdateNotificationSettingsRequest) =
         userService.updateNotificationSettings(auth.userId(), request)
 
     @PostMapping("/terms-agreement")
