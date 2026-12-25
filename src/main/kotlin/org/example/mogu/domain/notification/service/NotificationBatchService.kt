@@ -29,7 +29,7 @@ class NotificationBatchService(
     private val log = LoggerFactory.getLogger(javaClass)
 
     fun publishCategories() {
-        val now = properties.now(notificationClock)
+        val now = LocalDateTime.now(notificationClock)
         processPages({ categoryQueue.findPending(now, it, BATCH_SIZE) }) { items.publishCategory(it) }
     }
 
@@ -41,7 +41,7 @@ class NotificationBatchService(
 
     @Transactional
     fun publishOwnerPaymentReminders() {
-        val now = properties.now(notificationClock)
+        val now = LocalDateTime.now(notificationClock)
         if (now.toLocalTime() >= ownerPaymentStart) repository.insertOwnerPaymentReminders(now)
     }
 

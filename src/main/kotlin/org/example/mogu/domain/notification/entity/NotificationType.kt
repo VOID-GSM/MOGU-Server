@@ -1,20 +1,13 @@
 package org.example.mogu.domain.notification.entity
 
-enum class NotificationType(val mandatory: Boolean = false) {
-    GOAL_REACHED,
-    OWNER_DECISION_REQUIRED,
-    OWNER_PAYMENT_REVIEW_REMINDER,
-    ORDER_COMPLETED,
-    SHIPPING,
-    RECRUITMENT_FAILED,
-    GROUP_BUY_CANCELED,
-    PARTICIPATION_AUTO_CANCELED,
-    PAYMENT_CONFIRMED,
-    PAYMENT_UNCONFIRMED,
+enum class NotificationType(
+    val destination: NotificationDestination = NotificationDestination.GROUP_BUY_DETAIL,
+    val mandatory: Boolean = false,
+) {
     CATEGORY_NEW_GROUP_BUY,
-    PAYMENT_REQUEST(mandatory = true),
-    PAYMENT_DEADLINE_REMINDER,
+    GROUP_BUY_CANCELED,
     GROUP_BUY_DEADLINE_REMINDER,
     FAVORITE_DEADLINE_REMINDER,
-    ARRIVED,
+    OWNER_PAYMENT_REVIEW_REMINDER(destination = NotificationDestination.OWNER_PENDING_PAYMENTS),
+    PAYMENT_REQUEST(mandatory = true),
 }

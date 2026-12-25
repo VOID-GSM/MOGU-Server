@@ -6,7 +6,6 @@ import org.example.mogu.domain.groupbuy.entity.GroupBuy
 import org.example.mogu.domain.groupbuy.entity.GroupBuyStatus
 import org.example.mogu.domain.groupbuy.repository.GroupBuyRepository
 import org.example.mogu.domain.groupbuy.service.GroupBuyService
-import org.example.mogu.domain.notification.config.NotificationProperties
 import org.example.mogu.domain.notification.entity.NotificationType
 import org.example.mogu.domain.notification.service.NotificationPublisher
 import org.example.mogu.domain.notification.service.NotificationService
@@ -19,8 +18,13 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.test.context.bean.override.convention.TestBean
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.TransactionTemplate
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -37,8 +41,15 @@ class NotificationTransactionTest @Autowired constructor(
     private val groupBuyService: GroupBuyService,
     private val publisher: NotificationPublisher,
     private val notifications: NotificationService,
-    private val properties: NotificationProperties,
 ) {
+    @TestBean(name = "notificationClock", methodName = "fixedClock", enforceOverride = true)
+    private lateinit var notificationClock: Clock
+
+    companion object {
+        @JvmStatic
+        fun fixedClock(): Clock = Clock.fixed(Instant.parse("2030-01-15T12:00:00Z"), ZoneOffset.UTC)
+    }
+
     private val tx = TransactionTemplate(transactionManager)
     private var ownerId = 0L
     private var recipientId = 0L
@@ -50,7 +61,7 @@ class NotificationTransactionTest @Autowired constructor(
             val owner = users.save(User("${UUID.randomUUID()}@test.gsm.hs.kr", "개설자"))
             val recipient = users.save(User("${UUID.randomUUID()}@test.gsm.hs.kr", "참여자"))
             val groupBuy = groupBuys.save(
-                GroupBuy(owner, "테스트 공구", Category.FOOD, "설명", 0, properties.now().plusDays(2)),
+                GroupBuy(owner, "테스트 공구", Category.FOOD, "설명", 0, LocalDateTime.now(notificationClock).plusDays(2)),
             )
             participations.save(Participation(recipient, groupBuy))
             ownerId = owner.id
@@ -71,16 +82,16 @@ class NotificationTransactionTest @Autowired constructor(
     }
 
     @Test
-    fun `동시에 목표 달성을 발행해도 공구당 한 이벤트만 확정한다`() {
+    fun `같은 취소 이벤트를 동시에 발행해도 공구당 한 이벤트만 확정한다`() {
         val start = CountDownLatch(1)
         Executors.newFixedThreadPool(2).use { pool ->
-            val attempts = (1..2).map { attempt ->
+            val attempts = (1..2).map {
                 pool.submit {
                     check(start.await(5, TimeUnit.SECONDS))
                     tx.executeWithoutResult {
                         publisher.publish(
-                            groupBuyId, NotificationType.GOAL_REACHED, listOf(ownerId, ownerId, recipientId),
-                            "목표 인원 달성", "attempt-$attempt",
+                            groupBuyId, NotificationType.GROUP_BUY_CANCELED, listOf(ownerId, ownerId, recipientId),
+                            "참여한 공구가 취소되었습니다.",
                         )
                     }
                 }
@@ -88,8 +99,8 @@ class NotificationTransactionTest @Autowired constructor(
             start.countDown()
             attempts.forEach { it.get(10, TimeUnit.SECONDS) }
         }
-        assertEquals(NotificationType.GOAL_REACHED, notifications.getList(ownerId, null).items.single().type)
-        assertEquals(NotificationType.GOAL_REACHED, notifications.getList(recipientId, null).items.single().type)
+        assertEquals(NotificationType.GROUP_BUY_CANCELED, notifications.getList(ownerId, null).items.single().type)
+        assertEquals(NotificationType.GROUP_BUY_CANCELED, notifications.getList(recipientId, null).items.single().type)
     }
 
     @Test
