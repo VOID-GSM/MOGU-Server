@@ -11,7 +11,7 @@
 | `GROUP_BUY_DETAIL` | 기존과 동일한 공구 ID | 공구 상세 |
 | `OWNER_PENDING_PAYMENTS` | `null` | 개설자의 미확인 입금 목록 |
 
-V9는 기존 미확인 입금 알림의 공구 ID도 `null`로 변환한다. 목록·읽음 API의 경로, 페이징, 알림 ID는 그대로 사용한다. 클라이언트는 `destination`에 따라 이동 경로를 선택한다. 개설자 미확인 입금 목록 API와 화면 연결은 후속 작업이다.
+V8에서 `notification.group_buy_id`는 `NULL`을 허용한다. 미확인 입금 알림은 저장할 때부터 공구 ID가 없으며, 공구 ID가 있는 알림에는 기존 외래 키가 적용된다. 클라이언트는 `destination`에 따라 이동 경로를 선택한다. 개설자 미확인 입금 목록 API와 화면 연결은 후속 작업이다.
 
 ## 배치 설정
 

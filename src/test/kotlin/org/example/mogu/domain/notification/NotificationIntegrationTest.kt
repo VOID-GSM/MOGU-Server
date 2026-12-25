@@ -1,6 +1,7 @@
 package org.example.mogu.domain.notification
 
 import jakarta.persistence.EntityManager
+import org.hamcrest.Matchers.nullValue
 import org.example.mogu.domain.groupbuy.dto.request.ChangeStatusRequest
 import org.example.mogu.domain.groupbuy.dto.request.CreateGroupBuyRequest
 import org.example.mogu.domain.groupbuy.dto.request.OptionRequest
@@ -315,7 +316,7 @@ class NotificationIntegrationTest @Autowired constructor(
         mvc.get("/notifications") { with(user(owner.id.toString())) }.andExpect {
             status { isOk() }
             jsonPath("$.items[0].destination") { value("OWNER_PENDING_PAYMENTS") }
-            jsonPath("$.items[0].groupBuyId") { doesNotExist() }
+            jsonPath("$.items[0].groupBuyId") { value(nullValue()) }
         }
         val nextRun = morning.plusDays(3)
         setTime(nextRun, properties.zone)

@@ -1,7 +1,7 @@
 create table notification (
     id bigint not null auto_increment,
     user_id bigint not null,
-    group_buy_id bigint not null,
+    group_buy_id bigint null,
     type varchar(40) not null,
     event_key varchar(100) not null,
     message varchar(500) not null,
