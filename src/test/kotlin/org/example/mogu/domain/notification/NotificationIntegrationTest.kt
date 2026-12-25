@@ -12,6 +12,7 @@ import org.example.mogu.domain.groupbuy.service.FavoriteService
 import org.example.mogu.domain.groupbuy.service.GroupBuyService
 import org.example.mogu.domain.notification.config.NotificationProperties
 import org.example.mogu.domain.notification.entity.NotificationType
+import org.example.mogu.domain.notification.repository.NotificationAudienceRepository
 import org.example.mogu.domain.notification.scheduler.NotificationScheduler
 import org.example.mogu.domain.notification.service.NotificationBatchService
 import org.example.mogu.domain.notification.service.NotificationPublisher
@@ -58,6 +59,7 @@ class NotificationIntegrationTest @Autowired constructor(
     private val publisher: NotificationPublisher,
     private val notifications: NotificationService,
     private val batch: NotificationBatchService,
+    private val audience: NotificationAudienceRepository,
     private val scheduler: NotificationScheduler,
     private val properties: NotificationProperties,
     private val entityManager: EntityManager,
@@ -217,15 +219,25 @@ class NotificationIntegrationTest @Autowired constructor(
         val owner = member("deadline-owner")
         val participant = member("deadline-participant")
         val favorite = member("deadline-favorite")
-        val now = LocalDateTime.now(ZoneOffset.UTC).withNano(0)
-        val group = group(owner, now.plusHours(24))
+        val now = LocalDateTime.of(2030, 1, 15, 12, 0)
+        val deadline = now.plusHours(24)
+        val group = group(owner, deadline)
         participations.save(Participation(participant, group))
         favorites.add(participant.id, group.id)
         favorites.add(favorite.id, group.id)
         entityManager.flush()
+        entityManager.clear()
+        val storedDeadline = jdbc.sql("select deadline from group_buy where id = :id")
+            .param("id", group.id)
+            .query { rs, _ -> rs.getObject("deadline", LocalDateTime::class.java) }
+            .single()
+        assertEquals(deadline, storedDeadline, "Stored deadline must match the batch's wall-clock time")
+
         setTime(now.minusSeconds(1))
         batch.publishDeadlines()
         assertTrue(types(owner).isEmpty())
+        assertTrue(types(participant).isEmpty())
+        assertTrue(types(favorite).isEmpty())
         setTime(now)
         batch.publishDeadlines()
         batch.publishDeadlines()
@@ -238,12 +250,19 @@ class NotificationIntegrationTest @Autowired constructor(
     fun `후보 조회 후 마감에 도달하면 모집 중이어도 임박 알림을 보내지 않는다`() {
         val owner = member("deadline-expired-owner")
         val favorite = member("deadline-expired-favorite")
-        val deadline = LocalDateTime.now(ZoneOffset.UTC).plusMinutes(1).withNano(0)
+        val deadline = LocalDateTime.of(2030, 1, 16, 12, 0)
         val group = group(owner, deadline)
         favorites.add(favorite.id, group.id)
         entityManager.flush()
+        val candidateTime = deadline.minusSeconds(1)
+        assertTrue(
+            group.id in audience.deadlineCandidates(
+                candidateTime, candidateTime.plus(properties.groupBuyDeadlineLead),
+                NotificationType.GROUP_BUY_DEADLINE_REMINDER, group.id - 1, 1,
+            ),
+        )
         given(notificationClock.instant()).willReturn(
-            deadline.minusSeconds(1).toInstant(ZoneOffset.UTC),
+            candidateTime.toInstant(ZoneOffset.UTC),
             deadline.toInstant(ZoneOffset.UTC),
         )
 

@@ -24,6 +24,8 @@ import org.example.mogu.domain.groupbuy.exception.InvalidGroupBuyStatusChangeExc
 import org.example.mogu.domain.groupbuy.exception.NotGroupBuyOwnerException
 import org.example.mogu.domain.groupbuy.exception.SoldOutOptionException
 import org.example.mogu.domain.user.entity.User
+import org.hibernate.annotations.JdbcTypeCode
+import org.hibernate.type.SqlTypes
 import java.time.LocalDateTime
 
 @Entity
@@ -46,6 +48,7 @@ class GroupBuy(
     @Column(nullable = false)
     var shippingFee: Int,
 
+    @JdbcTypeCode(SqlTypes.LOCAL_DATE_TIME)
     @Column(nullable = false)
     var deadline: LocalDateTime,
 
