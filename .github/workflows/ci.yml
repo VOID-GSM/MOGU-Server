@@ -41,6 +41,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: 파일 끝 개행 검사
+        run: |
+          missing=$(git grep -Il '' | while IFS= read -r f; do [ -n "$(tail -c1 "$f")" ] && echo "$f"; done)
+          if [ -n "$missing" ]; then printf '끝 개행이 없는 파일:\n%s\n' "$missing"; exit 1; fi
+
       - name: JDK 21 설정
         uses: actions/setup-java@v6
         with:
