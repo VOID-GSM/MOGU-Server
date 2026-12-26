@@ -12,6 +12,9 @@ import jakarta.persistence.Id
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.Table
 import org.example.mogu.domain.groupbuy.entity.Category
+import org.example.mogu.domain.notification.entity.NotificationType
+import org.hibernate.annotations.JdbcTypeCode
+import org.hibernate.type.SqlTypes
 import java.time.LocalDateTime
 
 @Entity
@@ -47,6 +50,13 @@ class User(
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     val id: Long = 0,
+
+    @ElementCollection
+    @CollectionTable(name = "notification_disabled_type", joinColumns = [JoinColumn(name = "user_id")])
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "type", length = 40, nullable = false)
+    val disabledNotificationTypes: MutableSet<NotificationType> = mutableSetOf(),
 ) {
     fun updateProfile(name: String, grade: Int?, classNum: Int?, number: Int?, studentNumber: Int?) {
         this.name = name
@@ -63,11 +73,18 @@ class User(
         if (privacyAgreedAt == null) privacyAgreedAt = now
     }
 
-    fun updateNotificationSettings(pushEnabled: Boolean?, categories: Set<Category>?) {
+    fun updateNotificationSettings(
+        pushEnabled: Boolean?,
+        categories: Set<Category>?,
+        typeEnabled: Map<NotificationType, Boolean>?,
+    ) {
         pushEnabled?.let { this.pushEnabled = it }
         categories?.let {
             subscribedCategories.clear()
             subscribedCategories.addAll(it)
+        }
+        typeEnabled?.forEach { (type, enabled) ->
+            if (enabled) disabledNotificationTypes.remove(type) else disabledNotificationTypes.add(type)
         }
     }
 }

@@ -18,6 +18,7 @@ import org.example.mogu.domain.groupbuy.repository.FavoriteRepository
 import org.example.mogu.domain.groupbuy.repository.GroupBuyRepository
 import org.example.mogu.domain.groupbuy.repository.getGroupBuy
 import org.example.mogu.domain.groupbuy.repository.getOwnedGroupBuyForUpdate
+import org.example.mogu.domain.notification.service.GroupBuyNotificationService
 import org.example.mogu.domain.participation.entity.PaymentStatus
 import org.example.mogu.domain.participation.repository.ParticipationRepository
 import org.example.mogu.domain.user.exception.UserNotFoundException
@@ -37,6 +38,7 @@ class GroupBuyService(
     private val userRepository: UserRepository,
     private val participationRepository: ParticipationRepository,
     private val favoriteRepository: FavoriteRepository,
+    private val notifications: GroupBuyNotificationService,
 ) {
     fun getList(category: Category?, status: GroupBuyStatus?, cursor: Long?): GroupBuyListResponse {
         val found = groupBuyRepository.findPage(category, status, cursor, PageRequest.of(0, PAGE_SIZE + 1))
@@ -79,7 +81,9 @@ class GroupBuyService(
             deadline = request.deadline,
         )
         request.options.forEach { groupBuy.addOption(it.name, it.price) }
-        return CreateGroupBuyResponse(groupBuyRepository.save(groupBuy).id)
+        val saved = groupBuyRepository.save(groupBuy)
+        notifications.onCreated(saved)
+        return CreateGroupBuyResponse(saved.id)
     }
 
     @Transactional
@@ -95,6 +99,7 @@ class GroupBuyService(
             throw GroupBuyNotCancelableException()
         }
         groupBuy.changeStatus(request.status)
+        if (request.status == GroupBuyStatus.CANCELED) notifications.onCanceled(groupBuyId)
     }
 
     @Transactional
