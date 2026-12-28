@@ -10,4 +10,6 @@ enum class NotificationType(
     FAVORITE_DEADLINE_REMINDER,
     OWNER_PAYMENT_REVIEW_REMINDER(destination = NotificationDestination.OWNER_PENDING_PAYMENTS),
     PAYMENT_REQUEST(mandatory = true),
+    PAYMENT_CONFIRMED,
+    PAYMENT_REJECTED,
 }

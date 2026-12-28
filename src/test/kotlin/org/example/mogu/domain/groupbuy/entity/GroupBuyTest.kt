@@ -67,8 +67,12 @@ class GroupBuyTest {
     fun `최종 가격을 확정하지 않으면 완료할 수 없다`() {
         val groupBuy = groupBuy().apply { changeStatus(GroupBuyStatus.CLOSED) }
 
-        assertFailsWith<GroupBuyNotSettledException> { groupBuy.changeStatus(GroupBuyStatus.COMPLETED) }
+        assertFailsWith<GroupBuyNotSettledException> { groupBuy.changeStatus(GroupBuyStatus.PAYMENT_COMPLETED) }
         groupBuy.settle(3000)
+        assertFailsWith<InvalidGroupBuyStatusChangeException> { groupBuy.changeStatus(GroupBuyStatus.COMPLETED) }
+        groupBuy.changeStatus(GroupBuyStatus.PAYMENT_COMPLETED)
+        assertFailsWith<InvalidGroupBuyStatusChangeException> { groupBuy.changeStatus(GroupBuyStatus.COMPLETED) }
+        groupBuy.changeStatus(GroupBuyStatus.ORDER_COMPLETED)
         groupBuy.changeStatus(GroupBuyStatus.COMPLETED)
     }
 

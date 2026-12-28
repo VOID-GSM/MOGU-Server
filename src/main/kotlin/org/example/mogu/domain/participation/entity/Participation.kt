@@ -1,6 +1,7 @@
 package org.example.mogu.domain.participation.entity
 
 import jakarta.persistence.CascadeType
+import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.FetchType
 import jakarta.persistence.GeneratedValue
@@ -42,6 +43,9 @@ class Participation(
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     val id: Long = 0,
 ) {
+    @Column(nullable = false)
+    var pickedUp: Boolean = false
+
     @OneToMany(mappedBy = "participation", cascade = [CascadeType.ALL], orphanRemoval = true)
     val items: MutableList<ParticipationItem> = mutableListOf()
 

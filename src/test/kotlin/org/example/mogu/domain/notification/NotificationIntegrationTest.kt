@@ -78,7 +78,7 @@ class NotificationIntegrationTest @Autowired constructor(
     }
 
     @Test
-    fun `지원하는 여섯 유형의 알림 목적지는 공구 ID가 아닌 유형으로 결정한다`() {
+    fun `지원하는 알림 목적지는 공구 ID가 아닌 유형으로 결정한다`() {
         val destinations = mapOf(
             NotificationType.CATEGORY_NEW_GROUP_BUY to NotificationDestination.GROUP_BUY_DETAIL,
             NotificationType.GROUP_BUY_CANCELED to NotificationDestination.GROUP_BUY_DETAIL,
@@ -86,6 +86,8 @@ class NotificationIntegrationTest @Autowired constructor(
             NotificationType.FAVORITE_DEADLINE_REMINDER to NotificationDestination.GROUP_BUY_DETAIL,
             NotificationType.OWNER_PAYMENT_REVIEW_REMINDER to NotificationDestination.OWNER_PENDING_PAYMENTS,
             NotificationType.PAYMENT_REQUEST to NotificationDestination.GROUP_BUY_DETAIL,
+            NotificationType.PAYMENT_CONFIRMED to NotificationDestination.GROUP_BUY_DETAIL,
+            NotificationType.PAYMENT_REJECTED to NotificationDestination.GROUP_BUY_DETAIL,
         )
         assertEquals(destinations.keys, NotificationType.entries.toSet())
         destinations.forEach { (type, destination) ->

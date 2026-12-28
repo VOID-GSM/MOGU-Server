@@ -13,6 +13,7 @@ import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
 import org.example.mogu.domain.participation.exception.InvalidPaymentStatusChangeException
 import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 
 @Entity
 @Table(name = "payment")
@@ -36,7 +37,8 @@ class Payment(
 ) {
     fun report(now: LocalDateTime = LocalDateTime.now()) {
         changeStatus(PaymentStatus.REPORTED)
-        reportedAt = now
+        val latest = now.truncatedTo(ChronoUnit.MICROS)
+        reportedAt = reportedAt?.let { maxOf(latest, it.plusNanos(1_000)) } ?: latest
     }
 
     fun confirm() = changeStatus(PaymentStatus.CONFIRMED)

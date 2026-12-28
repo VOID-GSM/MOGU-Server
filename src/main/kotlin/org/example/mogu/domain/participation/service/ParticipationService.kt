@@ -66,6 +66,7 @@ class ParticipationService(
 
     @Transactional
     fun selectPickupSlot(userId: Long, groupBuyId: Long, request: SelectPickupSlotRequest) {
+        groupBuyRepository.getGroupBuyForUpdate(groupBuyId)
         val participation = participationRepository.getMyParticipation(userId, groupBuyId)
         val slot = pickupSlotRepository.findByIdAndGroupBuyId(request.pickupSlotId, groupBuyId)
             ?: throw PickupSlotNotFoundException()
