@@ -1,10 +1,12 @@
 package org.example.mogu.domain.groupbuy.entity
 
+import org.example.mogu.domain.groupbuy.exception.FinalShippingFeeExceededException
 import org.example.mogu.domain.groupbuy.exception.GroupBuyNotRecruitingException
 import org.example.mogu.domain.groupbuy.exception.GroupBuyNotSettleableException
 import org.example.mogu.domain.groupbuy.exception.GroupBuyNotSettledException
 import org.example.mogu.domain.groupbuy.exception.InvalidGroupBuyStatusChangeException
 import org.example.mogu.domain.groupbuy.exception.NotGroupBuyOwnerException
+import org.example.mogu.domain.groupbuy.exception.ShippingFeeIncreaseNotAllowedException
 import org.example.mogu.domain.user.entity.User
 import java.time.LocalDateTime
 import kotlin.test.Test
@@ -40,12 +42,12 @@ class GroupBuyTest {
     fun `모집 중이 아니면 수정할 수 없다`() {
         val groupBuy = groupBuy().apply { changeStatus(GroupBuyStatus.CLOSED) }
 
-        assertFailsWith<GroupBuyNotRecruitingException> { groupBuy.update("새 제목", null, null, null, null) }
+        assertFailsWith<GroupBuyNotRecruitingException> { groupBuy.update("새 제목", null, null, null, null, hasParticipants = false) }
     }
 
     @Test
     fun `최종 가격은 모집 마감 후 한 번만 확정하고 확정 배송비로 나눈다`() {
-        val groupBuy = groupBuy()
+        val groupBuy = groupBuy(shippingFee = 5000)
         assertFailsWith<GroupBuyNotSettleableException> { groupBuy.settle(4000) }
 
         groupBuy.changeStatus(GroupBuyStatus.CLOSED)
@@ -61,6 +63,34 @@ class GroupBuyTest {
 
         groupBuy.validateOwner(groupBuy.owner.id)
         assertFailsWith<NotGroupBuyOwnerException> { groupBuy.validateOwner(groupBuy.owner.id + 1) }
+    }
+
+    @Test
+    fun `최종 배송비는 예상 배송비보다 클 수 없다`() {
+        val groupBuy = groupBuy(shippingFee = 3000).apply { changeStatus(GroupBuyStatus.CLOSED) }
+
+        assertFailsWith<FinalShippingFeeExceededException> { groupBuy.settle(3001) }
+        groupBuy.settle(3000)
+    }
+
+    @Test
+    fun `참여자가 있으면 배송비를 내리기만 할 수 있다`() {
+        val groupBuy = groupBuy(shippingFee = 3000)
+
+        assertFailsWith<ShippingFeeIncreaseNotAllowedException> {
+            groupBuy.update(null, null, null, 3001, null, hasParticipants = true)
+        }
+        groupBuy.update(null, null, null, 2000, null, hasParticipants = true)
+        assertEquals(2000, groupBuy.shippingFee)
+    }
+
+    @Test
+    fun `참여자가 없으면 배송비를 올릴 수 있다`() {
+        val groupBuy = groupBuy(shippingFee = 3000)
+
+        groupBuy.update(null, null, null, 5000, null, hasParticipants = false)
+
+        assertEquals(5000, groupBuy.shippingFee)
     }
 
     @Test

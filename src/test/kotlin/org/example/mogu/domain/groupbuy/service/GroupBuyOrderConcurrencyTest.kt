@@ -101,7 +101,7 @@ class GroupBuyOrderConcurrencyTest @Autowired constructor(
         groupBuyOrderService.settle(ownerId, groupBuyId, SettlementRequest(4001))
         val (participantId, paymentId) = tx.execute {
             participationRepository.findAllByGroupBuyIdOrderById(groupBuyId).first().let { it.user.id to it.payments.single().id }
-        }!!
+        }
 
         val failures = runConcurrently(
             { participationService.reportPayment(participantId, groupBuyId, paymentId) },
@@ -119,7 +119,7 @@ class GroupBuyOrderConcurrencyTest @Autowired constructor(
     private fun saveClosedGroupBuy() {
         tx.executeWithoutResult {
             val owner = saveUser()
-            val groupBuy = GroupBuy(owner, "공구", Category.FOOD, "설명", 3000, LocalDateTime.now().plusDays(1))
+            val groupBuy = GroupBuy(owner, "공구", Category.FOOD, "설명", 5000, LocalDateTime.now().plusDays(1))
             groupBuy.addOption("과자", 1000)
             groupBuy.addOption("음료", 1500)
             groupBuy.changeStatus(GroupBuyStatus.CLOSED)
