@@ -71,6 +71,7 @@ org.example.mogu
 - 참여 생성과 본인 참여의 옵션 변경·취소는 `RECRUITING`에서만 허용한다. 개설자 참여 취소는 정산 전에만 허용한다. 정산(`settle`) 때 저장한 `finalAmount`와 배송비 배분을 유지한다 (#4)
 - `group_buy` 행을 읽고 판단해서 바꾸는 쓰기(참여·정산·상태 변경·수정·입금 신고)는 `getGroupBuyForUpdate`/`getOwnedGroupBuyForUpdate`로 읽는다. Hibernate는 바뀐 컬럼만이 아니라 모든 컬럼을 UPDATE하므로, 락 없이 읽으면 다른 요청이 바꾼 `status`를 옛 값으로 덮는다. 같은 트랜잭션에서 락 없이 먼저 읽어 두면 락 조회도 영속성 컨텍스트의 옛 상태를 돌려주므로 처음부터 락으로 읽는다 (#9)
 - 공구 취소는 `RECRUITING`·`CLOSED`·`PAYMENT_COMPLETED`에서 허용하고, 송금 신고(`REPORTED`)가 남아 있으면 거부한다. 개설자는 `PAYMENT_COMPLETED`에서 주문 완료(`ORDER_COMPLETED`)를 기록하며 그때부터 수령 상태를 변경할 수 있다. 취소된 공구는 새 입금 신고와 수령 처리를 거부하며, 확인된 원입금에 전액 환불 완료 기록을 연결할 수 있다. 상태 변경·신고·수령·환불 검사는 같은 공구 행 락 안에서 수행한다 (#17)
+- 공구 총 배송비(`shippingFee`)는 참여자가 생긴 뒤 올리지 않는다. 참여자가 있으면 `shippingFee`는 내리기만 가능하고, 최종 배송비는 `shippingFee` 이하로만 확정한다. 1인 몫(`÷ 참여자 수`)은 참여자가 빠지면 늘어날 수 있다 (#21)
 - 동시성 테스트에 `@Transactional`을 붙이면 다른 스레드가 준비 데이터를 못 본다. `TransactionTemplate`로 커밋하고 `@AfterEach`에서 그 테스트가 만든 행만 지운다. `deleteAll()`은 로컬 DB까지 비우므로 쓰지 않는다 (#9)
 - 엔티티(컬럼·테이블·enum 값)를 바꾸면 `V<다음번호>__<설명>.sql`을 같은 PR에 넣는다. 이미 적용된 마이그레이션 파일은 수정하지 않는다(체크섬이 달라 기동 실패). `validate`는 테이블·컬럼·타입만 보고 유니크 키·NOT NULL·길이(`length`)는 보지 않으므로 `favorite`·`push_token`의 upsert가 기대는 유니크 키는 마이그레이션에서 직접 지켜야 한다 (#7)
 - `@Enumerated(STRING)`은 MySQL `enum(...)` 컬럼이다. enum 상수를 추가하면 `ALTER TABLE ... MODIFY` 마이그레이션이 필요하다. 기존 값의 순서는 그대로 두고 새 값을 맨 뒤에 붙인다(중간에 끼우면 테이블을 다시 쓴다) (#7)

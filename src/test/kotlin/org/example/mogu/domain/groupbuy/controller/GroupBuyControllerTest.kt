@@ -94,6 +94,38 @@ class GroupBuyControllerTest @Autowired constructor(
     }
 
     @Test
+    fun `배송비를 100만 원 넘게 수정하면 400 ProblemDetail`() {
+        val owner = saveUser("owner")
+        val groupBuy = saveGroupBuy(owner)
+
+        mockMvc.patch("/group-buys/${groupBuy.id}") {
+            with(user(owner.id.toString()))
+            with(csrf())
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"shippingFee": 1000001}"""
+        }.andExpect {
+            status { isBadRequest() }
+            content { contentType(MediaType.APPLICATION_PROBLEM_JSON) }
+        }
+    }
+
+    @Test
+    fun `최종 배송비를 100만 원 넘게 확정하면 400 ProblemDetail`() {
+        val owner = saveUser("owner")
+        val groupBuy = saveGroupBuy(owner)
+
+        mockMvc.post("/group-buys/${groupBuy.id}/settlements") {
+            with(user(owner.id.toString()))
+            with(csrf())
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"finalShippingFee": 1000001}"""
+        }.andExpect {
+            status { isBadRequest() }
+            content { contentType(MediaType.APPLICATION_PROBLEM_JSON) }
+        }
+    }
+
+    @Test
     fun `개설자가 아니면 수정할 때 403 ProblemDetail`() {
         val groupBuy = saveGroupBuy(saveUser("owner"))
         val other = saveUser("other")

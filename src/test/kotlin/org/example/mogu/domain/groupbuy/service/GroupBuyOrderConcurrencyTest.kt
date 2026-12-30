@@ -34,6 +34,10 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+import org.example.mogu.domain.groupbuy.dto.request.UpdateGroupBuyRequest
+import org.example.mogu.domain.groupbuy.exception.ShippingFeeIncreaseNotAllowedException
+import org.example.mogu.domain.groupbuy.repository.getGroupBuyForUpdate
+
 @SpringBootTest
 class GroupBuyOrderConcurrencyTest @Autowired constructor(
     private val groupBuyOrderService: GroupBuyOrderService,
@@ -101,7 +105,7 @@ class GroupBuyOrderConcurrencyTest @Autowired constructor(
         groupBuyOrderService.settle(ownerId, groupBuyId, SettlementRequest(4001))
         val (participantId, paymentId) = tx.execute {
             participationRepository.findAllByGroupBuyIdOrderById(groupBuyId).first().let { it.user.id to it.payments.single().id }
-        }!!
+        }
 
         val failures = runConcurrently(
             { participationService.reportPayment(participantId, groupBuyId, paymentId) },
@@ -119,7 +123,7 @@ class GroupBuyOrderConcurrencyTest @Autowired constructor(
     private fun saveClosedGroupBuy() {
         tx.executeWithoutResult {
             val owner = saveUser()
-            val groupBuy = GroupBuy(owner, "공구", Category.FOOD, "설명", 3000, LocalDateTime.now().plusDays(1))
+            val groupBuy = GroupBuy(owner, "공구", Category.FOOD, "설명", 5000, LocalDateTime.now().plusDays(1))
             groupBuy.addOption("과자", 1000)
             groupBuy.addOption("음료", 1500)
             groupBuy.changeStatus(GroupBuyStatus.CLOSED)
@@ -167,6 +171,52 @@ class GroupBuyOrderConcurrencyTest @Autowired constructor(
             return futures.map { it.get(10, TimeUnit.SECONDS) }
         } finally {
             executor.shutdownNow()
+        }
+    }
+
+    @Test
+    fun `참여가 커밋되기 전에 배송비 인상이 들어오면 참여 커밋을 기다렸다가 409로 실패한다`() {
+        saveRecruitingGroupBuy()
+        val participantId = tx.execute { saveUser().id }!!
+        val locked = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val executor = Executors.newFixedThreadPool(2)
+        try {
+            val participation = executor.submit {
+                tx.executeWithoutResult {
+                    val groupBuy = groupBuyRepository.getGroupBuyForUpdate(groupBuyId)
+                    participationRepository.save(Participation(userRepository.getReferenceById(participantId), groupBuy))
+                    locked.countDown()
+                    release.await(10, TimeUnit.SECONDS)
+                }
+            }
+            locked.await(10, TimeUnit.SECONDS)
+            val update = executor.submit(
+                Callable {
+                    runCatching {
+                        groupBuyService.update(ownerId, groupBuyId, UpdateGroupBuyRequest(shippingFee = 9000))
+                    }.exceptionOrNull()
+                },
+            )
+            Thread.sleep(500) // 인상 요청이 공구 행 락에서 기다리게 한다
+            release.countDown()
+            participation.get(10, TimeUnit.SECONDS)
+
+            assertIs<ShippingFeeIncreaseNotAllowedException>(update.get(10, TimeUnit.SECONDS))
+        } finally {
+            executor.shutdownNow()
+        }
+        assertEquals(5000, tx.execute { groupBuyRepository.getGroupBuy(groupBuyId).shippingFee })
+    }
+
+    private fun saveRecruitingGroupBuy() {
+        tx.executeWithoutResult {
+            val owner = saveUser()
+            val groupBuy = GroupBuy(owner, "공구", Category.FOOD, "설명", 5000, LocalDateTime.now().plusDays(1))
+            groupBuy.addOption("과자", 1000)
+            groupBuyRepository.save(groupBuy)
+            ownerId = owner.id
+            groupBuyId = groupBuy.id
         }
     }
 }

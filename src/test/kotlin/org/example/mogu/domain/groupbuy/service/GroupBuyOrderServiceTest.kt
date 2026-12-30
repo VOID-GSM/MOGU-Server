@@ -6,8 +6,10 @@ import org.example.mogu.domain.groupbuy.entity.Category
 import org.example.mogu.domain.groupbuy.entity.GroupBuy
 import org.example.mogu.domain.groupbuy.entity.GroupBuyOption
 import org.example.mogu.domain.groupbuy.entity.GroupBuyStatus
+import org.example.mogu.domain.groupbuy.exception.FinalShippingFeeExceededException
 import org.example.mogu.domain.groupbuy.exception.NotGroupBuyOwnerException
 import org.example.mogu.domain.groupbuy.repository.GroupBuyRepository
+import org.example.mogu.domain.groupbuy.repository.getGroupBuy
 import org.example.mogu.domain.participation.entity.Participation
 import org.example.mogu.domain.participation.repository.ParticipationRepository
 import org.example.mogu.domain.user.entity.User
@@ -19,6 +21,8 @@ import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @SpringBootTest
 @Transactional
@@ -48,7 +52,7 @@ class GroupBuyOrderServiceTest @Autowired constructor(
     @Test
     fun `최종 가격을 확정하면 실제 배송비를 참여자 수로 나눠 더한다`() {
         val owner = saveUser("owner")
-        val groupBuy = saveGroupBuy(owner).apply { changeStatus(GroupBuyStatus.CLOSED) }
+        val groupBuy = saveGroupBuy(owner, shippingFee = 5000).apply { changeStatus(GroupBuyStatus.CLOSED) }
         val (snack, drink) = groupBuy.options
         participate(saveUser("a"), groupBuy, snack to 2)
         participate(saveUser("b"), groupBuy, snack to 1, drink to 2)
@@ -102,8 +106,8 @@ class GroupBuyOrderServiceTest @Autowired constructor(
     private fun saveUser(key: String): User =
         userRepository.save(User(email = "$key@test.gsm.hs.kr", name = key))
 
-    private fun saveGroupBuy(owner: User): GroupBuy {
-        val groupBuy = GroupBuy(owner, "공구", Category.FOOD, "설명", 3000, LocalDateTime.now().plusDays(1))
+    private fun saveGroupBuy(owner: User, shippingFee: Int = 3000): GroupBuy {
+        val groupBuy = GroupBuy(owner, "공구", Category.FOOD, "설명", shippingFee, LocalDateTime.now().plusDays(1))
         groupBuy.addOption("과자", 1000)
         groupBuy.addOption("음료", 1500)
         return groupBuyRepository.save(groupBuy)
@@ -124,5 +128,24 @@ class GroupBuyOrderServiceTest @Autowired constructor(
     private fun clearContext() {
         entityManager.flush()
         entityManager.clear()
+    }
+
+    @Test
+    fun `최종 배송비가 예상 배송비를 넘어 거부되면 정산 결과가 남지 않는다`() {
+        val owner = saveUser("owner")
+        val groupBuy = saveGroupBuy(owner, shippingFee = 3000).apply { changeStatus(GroupBuyStatus.CLOSED) }
+        val (snack, drink) = groupBuy.options
+        participate(saveUser("a"), groupBuy, snack to 2)
+        participate(saveUser("b"), groupBuy, snack to 1, drink to 2)
+        clearContext()
+
+        assertFailsWith<FinalShippingFeeExceededException> {
+            groupBuyOrderService.settle(owner.id, groupBuy.id, SettlementRequest(3001))
+        }
+        clearContext()
+
+        assertNull(groupBuyRepository.getGroupBuy(groupBuy.id).finalShippingFee)
+        val participations = participationRepository.findAllByGroupBuyIdOrderById(groupBuy.id)
+        assertTrue(participations.all { it.finalAmount == null && it.payments.isEmpty() })
     }
 }

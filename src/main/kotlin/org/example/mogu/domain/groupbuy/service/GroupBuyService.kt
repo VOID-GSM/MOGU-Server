@@ -89,8 +89,14 @@ class GroupBuyService(
 
     @Transactional
     fun update(userId: Long, groupBuyId: Long, request: UpdateGroupBuyRequest) {
-        groupBuyRepository.getOwnedGroupBuyForUpdate(groupBuyId, userId)
-            .update(request.title, request.category, request.description, request.shippingFee, request.deadline)
+        groupBuyRepository.getOwnedGroupBuyForUpdate(groupBuyId, userId).update(
+            title = request.title,
+            category = request.category,
+            description = request.description,
+            shippingFee = request.shippingFee,
+            deadline = request.deadline,
+            hasParticipants = participationRepository.countByGroupBuyId(groupBuyId) > 0,
+        )
     }
 
     @Transactional

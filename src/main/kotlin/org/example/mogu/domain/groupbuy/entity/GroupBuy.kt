@@ -14,6 +14,7 @@ import jakarta.persistence.ManyToOne
 import jakarta.persistence.OneToMany
 import jakarta.persistence.OrderBy
 import jakarta.persistence.Table
+import org.example.mogu.domain.groupbuy.exception.FinalShippingFeeExceededException
 import org.example.mogu.domain.groupbuy.exception.GroupBuyCanceledException
 import org.example.mogu.domain.groupbuy.exception.GroupBuyNotJoinableException
 import org.example.mogu.domain.groupbuy.exception.GroupBuyNotRecruitingException
@@ -22,6 +23,7 @@ import org.example.mogu.domain.groupbuy.exception.GroupBuyNotSettledException
 import org.example.mogu.domain.groupbuy.exception.GroupBuyOptionNotFoundException
 import org.example.mogu.domain.groupbuy.exception.InvalidGroupBuyStatusChangeException
 import org.example.mogu.domain.groupbuy.exception.NotGroupBuyOwnerException
+import org.example.mogu.domain.groupbuy.exception.ShippingFeeIncreaseNotAllowedException
 import org.example.mogu.domain.groupbuy.exception.SoldOutOptionException
 import org.example.mogu.domain.user.entity.User
 import org.hibernate.annotations.JdbcTypeCode
@@ -97,8 +99,12 @@ class GroupBuy(
         description: String?,
         shippingFee: Int?,
         deadline: LocalDateTime?,
+        hasParticipants: Boolean,
     ) {
         if (status != GroupBuyStatus.RECRUITING) throw GroupBuyNotRecruitingException()
+        if (hasParticipants && shippingFee != null && shippingFee > this.shippingFee) {
+            throw ShippingFeeIncreaseNotAllowedException()
+        }
         title?.let { this.title = it }
         category?.let { this.category = it }
         description?.let { this.description = it }
@@ -116,6 +122,7 @@ class GroupBuy(
 
     fun settle(finalShippingFee: Int) {
         if (status != GroupBuyStatus.CLOSED || this.finalShippingFee != null) throw GroupBuyNotSettleableException()
+        if (finalShippingFee > shippingFee) throw FinalShippingFeeExceededException()
         this.finalShippingFee = finalShippingFee
     }
 

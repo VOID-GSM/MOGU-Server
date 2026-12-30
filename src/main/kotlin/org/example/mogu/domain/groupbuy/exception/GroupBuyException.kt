@@ -20,3 +20,7 @@ class GroupBuyNotSettledException : MoguException(HttpStatus.CONFLICT, "최종 �
 class GroupBuyNotCancelableException :
     MoguException(HttpStatus.CONFLICT, "확인하지 않은 송금 신고가 있어 공구를 취소할 수 없습니다.")
 class GroupBuyCanceledException : MoguException(HttpStatus.CONFLICT, "취소된 공구입니다.")
+class FinalShippingFeeExceededException :
+    MoguException(HttpStatus.BAD_REQUEST, "최종 배송비는 예상 배송비보다 클 수 없습니다.")
+class ShippingFeeIncreaseNotAllowedException :
+    MoguException(HttpStatus.CONFLICT, "참여자가 있는 공구는 배송비를 올릴 수 없습니다.")

@@ -4,11 +4,13 @@ import jakarta.persistence.EntityManager
 import org.example.mogu.domain.groupbuy.dto.request.ChangeStatusRequest
 import org.example.mogu.domain.groupbuy.dto.request.OrderItemRequest
 import org.example.mogu.domain.groupbuy.dto.request.PricePreviewRequest
+import org.example.mogu.domain.groupbuy.dto.request.UpdateGroupBuyRequest
 import org.example.mogu.domain.groupbuy.entity.Category
 import org.example.mogu.domain.groupbuy.entity.GroupBuy
 import org.example.mogu.domain.groupbuy.entity.GroupBuyStatus
 import org.example.mogu.domain.groupbuy.exception.GroupBuyNotCancelableException
 import org.example.mogu.domain.groupbuy.exception.GroupBuyNotJoinableException
+import org.example.mogu.domain.groupbuy.exception.ShippingFeeIncreaseNotAllowedException
 import org.example.mogu.domain.groupbuy.exception.SoldOutOptionException
 import org.example.mogu.domain.groupbuy.repository.GroupBuyRepository
 import org.example.mogu.domain.groupbuy.repository.getGroupBuy
@@ -152,6 +154,16 @@ class GroupBuyServiceTest @Autowired constructor(
         clearContext()
 
         assertEquals(GroupBuyStatus.CANCELED, groupBuyRepository.getGroupBuy(groupBuy.id).status)
+    }
+
+    @Test
+    fun `참여자가 있는 공구는 배송비를 올릴 수 없다`() {
+        val groupBuy = saveGroupBuyWithParticipants(participantCount = 1)
+        clearContext()
+
+        assertFailsWith<ShippingFeeIncreaseNotAllowedException> {
+            groupBuyService.update(groupBuy.owner.id, groupBuy.id, UpdateGroupBuyRequest(shippingFee = 3001))
+        }
     }
 
     private fun saveSettledGroupBuy(owner: User, reported: Boolean): GroupBuy {
