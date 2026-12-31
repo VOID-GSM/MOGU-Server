@@ -53,7 +53,7 @@ data class GroupBuyDetailResponse(
             finalShippingFee = groupBuy.finalShippingFee,
             participantCount = participantCount,
             expectedShippingShare = groupBuy.expectedShippingShare(participantCount, joined),
-            maxShippingShare = groupBuy.maxShippingShare(),
+            maxShippingShare = groupBuy.maxShippingShare(participantCount),
             favorited = favorited,
             options = groupBuy.options.map(OptionResponse::from),
         )
