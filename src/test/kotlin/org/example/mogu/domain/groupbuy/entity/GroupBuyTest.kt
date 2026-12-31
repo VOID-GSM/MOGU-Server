@@ -66,6 +66,16 @@ class GroupBuyTest {
     }
 
     @Test
+    fun `최대 1인 배송비는 정산 전엔 총 배송비, 정산 후엔 확정된 1인 몫이다`() {
+        val groupBuy = groupBuy(shippingFee = 3000)
+
+        assertEquals(3000, groupBuy.maxShippingShare(participantCount = 3))
+        groupBuy.changeStatus(GroupBuyStatus.CLOSED)
+        groupBuy.settle(2001)
+        assertEquals(1001, groupBuy.maxShippingShare(participantCount = 2))
+    }
+
+    @Test
     fun `최종 배송비는 예상 배송비보다 클 수 없다`() {
         val groupBuy = groupBuy(shippingFee = 3000).apply { changeStatus(GroupBuyStatus.CLOSED) }
 

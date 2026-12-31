@@ -47,6 +47,8 @@ class GroupBuyServiceTest @Autowired constructor(
         assertEquals(2000L, preview.itemsAmount)
         assertEquals(1000, preview.shippingShare)
         assertEquals(3000L, preview.expectedAmount)
+        assertEquals(3000, preview.maxShippingShare)
+        assertEquals(5000L, preview.maxAmount)
     }
 
     @Test
@@ -87,6 +89,7 @@ class GroupBuyServiceTest @Autowired constructor(
         val detail = groupBuyService.getDetail(viewer.id, groupBuy.id)
 
         assertEquals(1000, detail.expectedShippingShare)
+        assertEquals(3000, detail.maxShippingShare)
     }
 
     @Test

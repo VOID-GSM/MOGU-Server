@@ -35,6 +35,7 @@ data class GroupBuyDetailResponse(
     val finalShippingFee: Int?,
     val participantCount: Int,
     val expectedShippingShare: Int,
+    val maxShippingShare: Int,
     val favorited: Boolean,
     val options: List<OptionResponse>,
 ) {
@@ -52,6 +53,7 @@ data class GroupBuyDetailResponse(
             finalShippingFee = groupBuy.finalShippingFee,
             participantCount = participantCount,
             expectedShippingShare = groupBuy.expectedShippingShare(participantCount, joined),
+            maxShippingShare = groupBuy.maxShippingShare(participantCount),
             favorited = favorited,
             options = groupBuy.options.map(OptionResponse::from),
         )
@@ -62,6 +64,8 @@ data class PricePreviewResponse(
     val itemsAmount: Long,
     val shippingShare: Int,
     val expectedAmount: Long,
+    val maxShippingShare: Int,
+    val maxAmount: Long,
 )
 
 data class CreateGroupBuyResponse(val id: Long)

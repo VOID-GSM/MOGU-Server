@@ -44,6 +44,7 @@ class GroupBuyControllerTest @Autowired constructor(
                 status { isOk() }
                 jsonPath("$.options.length()") { value(2) }
                 jsonPath("$.expectedShippingShare") { value(3000) }
+                jsonPath("$.maxShippingShare") { value(3000) }
                 jsonPath("$.favorited") { value(false) }
             }
     }

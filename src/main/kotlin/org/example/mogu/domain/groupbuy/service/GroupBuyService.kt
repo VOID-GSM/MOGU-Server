@@ -67,7 +67,14 @@ class GroupBuyService(
         val count = participationRepository.countByGroupBuyId(groupBuy.id).toInt()
         val joined = participationRepository.existsByUserIdAndGroupBuyId(userId, groupBuy.id)
         val shippingShare = groupBuy.expectedShippingShare(count, joined)
-        return PricePreviewResponse(itemsAmount, shippingShare, itemsAmount + shippingShare)
+        val maxShippingShare = groupBuy.maxShippingShare(count)
+        return PricePreviewResponse(
+            itemsAmount = itemsAmount,
+            shippingShare = shippingShare,
+            expectedAmount = itemsAmount + shippingShare,
+            maxShippingShare = maxShippingShare,
+            maxAmount = itemsAmount + maxShippingShare,
+        )
     }
 
     @Transactional
