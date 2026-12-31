@@ -132,6 +132,8 @@ class GroupBuy(
     fun expectedShippingShare(participantCount: Int, joined: Boolean): Int =
         shippingShare(if (joined) participantCount else participantCount + 1)
 
+    fun maxShippingShare(): Int = finalShippingFee ?: shippingFee
+
     fun shippingShares(participantCount: Int): List<Int> {
         val fee = finalShippingFee ?: shippingFee
         val base = fee / maxOf(participantCount, 1)
